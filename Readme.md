@@ -110,7 +110,7 @@ command name. Groups:
 
 - **Planning and tickets**: `plan`, `plan-thorough`, `plan-with-agents`,
   `start-ticket`, `start-ticket-with-agents`, `execute-plan`, `tasks-status`,
-  `tasks-apply`, `handoff`, `to-spec`, `to-tickets`, `triage`.
+  `tasks-apply`, `handoff`, `reentry`, `to-spec`, `to-tickets`, `triage`.
 - **Implementation and tests**: `implement`, `tdd`, `verify`,
   `verify-coverage`, `acceptance`.
 - **Review**: `pre-push-review`, `review-branch`, `review-single`,
