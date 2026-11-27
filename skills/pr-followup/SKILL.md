@@ -18,7 +18,10 @@ call with an explicit `timeout`, never one tool call per interval. Print one lin
 - a review or inline comment newer than the handled ids
   (`gh api repos/:owner/:repo/pulls/<n>/comments`, `.../pulls/<n>/reviews`),
 - a failed required check (`gh pr view <n> --json statusCheckRollup`),
-- a new merge-state blocker (conflict, `DIRTY`, blocking label, dismissed approval),
+- a new merge-state blocker (conflict, `DIRTY`, blocking label, dismissed approval, or a branch
+  behind its base where the forge's automerge demands linear history — `mergeStateStatus` reports
+  `CLEAN` there, so also read `git rev-list --left-right --count origin/<base>...HEAD` and the
+  repo's merge rules),
 - a resolved change request that leaves a stale `CHANGES_REQUESTED` needing a re-review request.
 
 An approval alone, a missing human approval, or a thread that is already answered is not
@@ -40,6 +43,14 @@ and draft thread replies and pause for approval before editing or pushing. Unatt
 cache, then wait again. Replying belongs to this loop, which unlike `/address-review` reports the
 pushed fix in the thread it answers.
 
+## Pushing
+
+Push to the remote that holds the PR head, not to `origin`: in a fork checkout `origin` is the
+upstream repo and the head lives in the fork (`gh pr view <n> --json headRepositoryOwner`, then
+`git ls-remote <remote> 'refs/heads/<branch>'`). A push reporting `[new branch]` created a stray
+branch upstream — delete it and push to the fork instead. Read the base branch from `origin`
+regardless, and re-check `git ls-remote origin` after a rebase so automerge sees a linear branch.
+
 ## Several PRs
 
 More than one own open PR that owes an answer: `/pr-sweep` drives the loop instead of repeating
@@ -47,7 +58,8 @@ More than one own open PR that owes an answer: `/pr-sweep` drives the loop inste
 
 - **Scope**: only my PRs that still owe an answer — `CHANGES_REQUESTED`, or a failing required check.
   A PR waiting for a missing approval owes nothing (`Merge Advice`), and a PR another session already
-  works stays out (`--exclude 1,2`).
+  works stays out (`--exclude 1,2`). A head behind its base on a linear-history repo cannot merge at
+  all: it owes the rebase even with no review feedback, so pass it with `--pr <n>`.
 - **One worktree per PR**: reuse the checkout that already has the PR branch, else create
   `~/local/worktrees/<repo>-<PR#>`. Never run two sessions in one worktree, and never work a PR whose
   worktree is dirty or lacks commits of the PR head: both mean an earlier session is mid-change.
