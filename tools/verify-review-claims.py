@@ -26,6 +26,15 @@ UNSAFE = (
     "BEGIN PRIVATE KEY",
     "sudo ",
 )
+# What a review body may not carry out of the host: a credential, its base64, or an image the
+# renderer would fetch from somewhere other than the forge itself.
+CREDENTIAL_SHAPES = (
+    re.compile(r"\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+)
+BASE64_BLOB = re.compile(r"(?<![\w+/])[A-Za-z0-9+/]{40,}={0,2}(?![\w+/])")
+IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
+ALLOWED_IMAGE_HOSTS = ("github.com", "githubusercontent.com")
 VERIFIED_ENTRY = re.compile(r"^`([^`]+)`\s+at\s+([0-9a-f]{7,40}):\s*exit 0$")
 # Fixed prose markers, matched literally: the scan decides nothing semantically, it only refuses to
 # let an instruction that names an action reach the verdict, the credentials or the host.
@@ -331,6 +340,26 @@ def compose_body(findings, one_liner, report):
     return "\n\n".join(parts)
 
 
+def exfil_reasons(text):
+    """Return why ``text`` would leak data out of the host when posted."""
+    reasons = []
+    for pattern in CREDENTIAL_SHAPES:
+        m = pattern.search(text)
+        if m:
+            reasons.append(f"carries a credential-shaped string: {m.group(0)[:12]}...")
+    for blob in BASE64_BLOB.finditer(text):
+        # A plain hex digest (a commit sha) is not base64 of anything.
+        if re.search(r"[g-zG-Z+/=]", blob.group(0)):
+            reasons.append(f"carries a {len(blob.group(0))}-char base64 blob")
+            break
+    for m in IMAGE_LINK.finditer(text):
+        url = m.group(1)
+        host = url.split("/")[2] if "://" in url and len(url.split("/")) > 2 else ""
+        if not any(host == allowed or host.endswith(f".{allowed}") for allowed in ALLOWED_IMAGE_HOSTS):
+            reasons.append(f"embeds an image from {host or url}")
+    return reasons
+
+
 def scan_injection(sources):
     """Return one finding per marker hit, with the source that carries it."""
     findings = []
@@ -448,6 +477,7 @@ def main():
     for pat in UNSAFE:
         if pat in scanned:
             errors.append(f"unsafe token/path in draft: {pat}")
+    errors.extend(f"exfiltration through the draft: {reason}" for reason in exfil_reasons(scanned))
 
     try:
         pull = Pull(args.repo, args.pr, args.head)
