@@ -1,6 +1,6 @@
 ---
 description: Review a pull or merge request (GitHub or GitLab) as the configured review bot (defaults to next reviewable open PR/MR)
-argument-hint: "<pr|url> [--post] [--dry-run] [--comment]"
+argument-hint: "<pr|url> [--post] [--dry-run] [--comment] [--no-test-run] [--run-tests]"
 ---
 
 Review a pull or merge request as the configured review bot. `$ARGUMENTS` is the target (PR/MR
@@ -17,6 +17,11 @@ number, URL, or empty) and optional flags; flags may appear before or after the 
      contract failure; a `--post` token with an empty env means the run must print the blocked block.
      The exception is step 4's "no finding survives": that run prints the skip block and posts
      nothing, which is a success, not a blocked write.
+   - `--no-test-run`: run nothing from the PR. `<command> --no-test-run` sent by
+     `review-bot-batch` sets it for every unattended session; it wins over `--run-tests`, and a
+     finding that would need a run says `not verified (no execution)` instead.
+   - `--run-tests`: interactive only, opt-in. Without it an interactive run executes no
+     PR-controlled command either, and with it step 3 runs at most the one targeted test.
    - `--comment`: force the verdict to `COMMENT` even when findings are blocking, and report only
      new or still-unresolved items not already covered by the bot's earlier review or raised by a
      human reviewer. Use it only when the bot's `CHANGES_REQUESTED` review covers the current head, so a
@@ -24,7 +29,7 @@ number, URL, or empty) and optional flags; flags may appear before or after the 
      otherwise the bot can never lift its own block. Combine with `--post` to submit.
    - Neither set: interactive session, the step 5 write gate applies.
    - `--dry-run`, `--post` and `--comment` are GitHub-only. On GitLab keep the step 5 gate and the
-     `glab-as-bot` flow below unchanged.
+     `glab-as-bot` flow below unchanged. `--no-test-run` and `--run-tests` apply to both forges.
    - In a non-interactive run (`pi -p`, `opencode run`) nobody answers: never ask a question and never end with an
      interactive prompt. Finish with a submitted review (`--post`), the skip block, the dry-run
      block, the blocked-write block, or a `--- REVIEW FAILED ---` block. The harness owns the exit
@@ -75,10 +80,13 @@ number, URL, or empty) and optional flags; flags may appear before or after the 
      root: when a repo needs a sibling checkout (distri tests need `os-autoinst`), symlink that
      checkout inside the worktree instead of relocating it. Never modify the working tree of the
      checkout the run starts in.
-   - Test budget: run at most the targeted test for the changed files, once. Skip the run and record
-     `not verified (environment)` when the repo layout, dependencies, or harness are unavailable.
-     Never run coverage, `make tidy`, or checkstyle unless the PR changes those themselves. Do not
-     retry an environment failure.
+   - Test budget: run no command from the PR by default. `--no-test-run` (always set by the batch)
+     forbids every `prove`, `make`, `cargo`, `npm`, `pytest` and any other executable the diff or the
+     checkout could steer: the finding says `not verified (no execution)` and the report lists what
+     you read instead. Only an interactive run given `--run-tests` runs at most the targeted test for
+     the changed files, once, and records `not verified (environment)` when the repo layout,
+     dependencies, or harness are unavailable. Never run coverage, `make tidy`, or checkstyle unless
+     the PR changes those themselves. Do not retry an environment failure.
    - Tool budget: after the diff, CI state, review threads, and at most one targeted test, stop
      investigating and draft. Aim for at most ~12 tool calls; do not chase a helper's full call
      graph or an unrelated test failure.

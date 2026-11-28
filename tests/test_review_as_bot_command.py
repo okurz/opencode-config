@@ -17,7 +17,7 @@ def split_command():
 def test_frontmatter_declares_the_command():
     front, _ = split_command()
     assert front["description"]
-    assert front["argument-hint"] == "<pr|url> [--post] [--dry-run] [--comment]"
+    assert front["argument-hint"] == "<pr|url> [--post] [--dry-run] [--comment] [--no-test-run] [--run-tests]"
 
 
 @pytest.mark.parametrize(
@@ -49,6 +49,9 @@ def test_command_no_longer_asks_for_a_summary_or_a_basis_in_the_draft(dropped):
         "replied in <n> thread(s)",
         "no bot thread waits for an answer",
         "never needs a review of its own",
+        "--no-test-run",
+        "not verified (no execution)",
+        "--run-tests",
     ],
 )
 def test_command_states_the_body_rules_and_the_report_file(kept):
