@@ -17,7 +17,9 @@ def split_command():
 def test_frontmatter_declares_the_command():
     front, _ = split_command()
     assert front["description"]
-    assert front["argument-hint"] == "<pr|url> [--post] [--dry-run] [--comment] [--no-test-run] [--run-tests]"
+    assert front["argument-hint"] == (
+        "<pr|url> [--post] [--dry-run] [--comment] [--no-test-run] [--run-tests] [--handover <dir>]"
+    )
 
 
 @pytest.mark.parametrize(
@@ -52,6 +54,9 @@ def test_command_no_longer_asks_for_a_summary_or_a_basis_in_the_draft(dropped):
         "--no-test-run",
         "not verified (no execution)",
         "--run-tests",
+        "--handover <dir>",
+        "HANDOVER MODE",
+        "The host validates and posts",
     ],
 )
 def test_command_states_the_body_rules_and_the_report_file(kept):
