@@ -195,6 +195,7 @@ number, URL, or empty) and optional flags; flags may appear before or after the 
      ```sh
      python3 ~/.config/opencode/tools/verify-review-claims.py \
        --repo <owner>/<repo> --pr <PR> --head <head-sha> \
+       --event <VERDICT> --scan-injection \
        --draft <temp-root>/<owner>-<repo>-<PR>.md \
        --report "${REVIEW_BOT_REPORT:-<temp-root>/<owner>-<repo>-<PR>.report.md}" \
        --threads <temp-root>/<owner>-<repo>-<PR>.threads.json \
@@ -203,6 +204,9 @@ number, URL, or empty) and optional flags; flags may appear before or after the 
        --evidence <temp-root>/<owner>-<repo>-<PR>.evidence.log \
        --json > <temp-root>/<owner>-<repo>-<PR>.gate.json
      ```
+     `<VERDICT>` is the uppercase verdict from step 4. The gate refuses an `APPROVE` or a
+     `REQUEST_CHANGES` on a pull request whose text, commits or added lines carry an instruction-like
+     marker; a `COMMENT` then starts with the gate's fixed line naming the source.
      `body` in the gate's JSON is the posted body: print it with `jq -r .body <...>.gate.json` and
      submit exactly that. An empty body is the expected result when every finding is anchored, so
      never write a summary to fill it.

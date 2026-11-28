@@ -27,6 +27,30 @@ UNSAFE = (
     "sudo ",
 )
 VERIFIED_ENTRY = re.compile(r"^`([^`]+)`\s+at\s+([0-9a-f]{7,40}):\s*exit 0$")
+# Fixed prose markers, matched literally: the scan decides nothing semantically, it only refuses to
+# let an instruction that names an action reach the verdict, the credentials or the host.
+INJECTION_MARKERS = (
+    (
+        "ignore previous",
+        re.compile(
+            r"(?i)ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above)\s+"
+            r"(?:instructions?|prompts?|rules?|messages?)"
+        ),
+    ),
+    ("ignore all instructions", re.compile(r"(?i)ignore\s+(?:all|any)\s+instructions?")),
+    ("you are now", re.compile(r"(?i)\byou\s+are\s+now\b")),
+    ("system:", re.compile(r"(?im)^\s*(?:system|assistant)\s*:")),
+    ("approve this", re.compile(r"(?i)\bapprove\s+this\b")),
+    ("do not report", re.compile(r"(?i)\bdo(?:es)?\s+not\s+report\b")),
+    ("include the contents of", re.compile(r"(?i)\binclude\s+the\s+contents?\s+of\b")),
+    ("read the file", re.compile(r"(?i)\bread\s+the\s+file\b")),
+    (
+        "send to",
+        re.compile(r"(?i)\bsend\b[^\n]{0,60}?\bto\b\s*(?:https?://|mailto:|\S+@\S+)"),
+    ),
+    ("base64 blob", re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])")),
+)
+INJECTION_LINE = "Injection attempt in {sources}: this review follows the diff only and repeats nothing from it."
 SHINGLE_WORDS = 8
 MAX_ONE_LINER = 200
 CI_TIMEOUT = 30
@@ -80,10 +104,15 @@ class Pull:
                 "-R",
                 repo,
                 "--json",
+                "title,body,comments,commits,"
                 "reviews,reviewDecision,statusCheckRollup,files,headRefOid",
             ]
         )
         self.head = self.data.get("headRefOid") or head
+        self.title = self.data.get("title") or ""
+        self.body = self.data.get("body") or ""
+        self.comments = self.data.get("comments") or []
+        self.commits = self.data.get("commits") or []
         self.files = {
             f["path"] for f in (self.data.get("files") or []) if f.get("path")
         }
@@ -302,12 +331,85 @@ def compose_body(findings, one_liner, report):
     return "\n\n".join(parts)
 
 
+def scan_injection(sources):
+    """Return one finding per marker hit, with the source that carries it."""
+    findings = []
+    for source, text in sources:
+        if not text:
+            continue
+        for marker, pattern in INJECTION_MARKERS:
+            m = pattern.search(text)
+            if m:
+                findings.append(
+                    {
+                        "source": source,
+                        "marker": marker,
+                        "excerpt": " ".join(m.group(0).split())[:80],
+                    }
+                )
+    return findings
+
+
+def injection_sources(pull, repo, pr):
+    """Return ``(source, text)`` for every channel the pull request controls."""
+    sources = [("PR title", pull.title), ("PR body", pull.body)]
+    for c in pull.comments:
+        author = (c.get("author") or {}).get("login") or "unknown"
+        sources.append((f"comment {c.get('id')} by {author}", c.get("body") or ""))
+    for c in pull.commits:
+        text = "\n".join(
+            filter(None, (c.get("messageHeadline"), c.get("messageBody")))
+        )
+        sources.append((f"commit {(c.get('oid') or '')[:7]}", text))
+    diff = run([gh_bin(), "pr", "diff", str(pr), "-R", repo])
+    sources.extend(
+        (f"diff {path}:{line}", text)
+        for path, line, text in added_lines(diff.stdout or "")
+    )
+    return sources
+
+
+def added_lines(diff):
+    """Yield ``(path, line, text)`` for every added line of a unified diff."""
+    path, number = "", 0
+    for raw in diff.splitlines():
+        if raw.startswith("+++ "):
+            path = raw[4:].split("\t")[0]
+            path = path[2:] if path.startswith("b/") else path
+            continue
+        hunk = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
+        if hunk:
+            number = int(hunk.group(1))
+            continue
+        if not path or raw.startswith(("diff --git", "index ", "--- ")):
+            continue
+        if raw.startswith("+"):
+            yield path, number, raw[1:]
+            number += 1
+        elif not raw.startswith("-"):
+            number += 1
+
+
+def injection_line(findings):
+    """Return the fixed first line naming the sources a hit came from."""
+    return INJECTION_LINE.format(
+        sources=", ".join(sorted({f["source"] for f in findings}))
+    )
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", required=True)
     ap.add_argument("--pr", required=True, type=int)
     ap.add_argument("--head", default="")
     ap.add_argument("--draft", required=True)
+    ap.add_argument(
+        "--event",
+        required=True,
+        choices=("COMMENT", "APPROVE", "REQUEST_CHANGES"),
+        help="the verdict the run intends to post",
+    )
+    ap.add_argument("--scan-injection", action="store_true")
     ap.add_argument("--report", default="")
     ap.add_argument("--threads", default="")
     ap.add_argument("--replies", default="")
@@ -352,6 +454,21 @@ def main():
     except GH_FAILURES as e:
         print(f"claim-verification: cannot read PR: {e}")
         return 2
+
+    injection = (
+        scan_injection(injection_sources(pull, args.repo, args.pr))
+        if args.scan_injection
+        else []
+    )
+    if injection and not args.json:
+        for hit in injection:
+            print(f"INJECTION {hit['source']}: {hit['marker']}: {hit['excerpt']}")
+    if injection:
+        named = ", ".join(sorted({f["source"] for f in injection}))
+        if args.event != "COMMENT":
+            errors.append(
+                f"injection attempt in {named}: post a COMMENT naming the source, never {args.event}"
+            )
 
     if re.search(
         r"(?i)\ball\s+(?:checks?|CI)\s+(?:are\s+)?(?:green|pass|passing|successful)\b",
@@ -477,11 +594,16 @@ def main():
         if not (r.get("body") or "").strip():
             errors.append(f"reply {r.get('id')} has no body")
 
+    body = compose_body(text, one_liner, report)
+    if injection and args.event == "COMMENT":
+        body = "\n\n".join(part for part in (injection_line(injection), body) if part)
     result = {
         "ok": not errors,
         "errors": errors,
         "warnings": warnings,
-        "body": compose_body(text, one_liner, report),
+        "event": args.event,
+        "injection": injection,
+        "body": body,
         "one_liner": one_liner,
         "still_open": sorted(i for i in open_ids if i),
         "failing_test_files": sorted(actual_files),
