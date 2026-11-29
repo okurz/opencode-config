@@ -36,6 +36,10 @@ Never edit a `~/.pi/agent` copy as an independent file.
 - `opencode.jsonc`: drop lines whose stripped content starts with `//`, then `json.loads`.
 - Skill references (`Load … the <name> skill`) must resolve to a `SKILL.md` under `skills/`, `~/local/agent-skills/skills/`
   or `~/.agents/skills/`; check `grep -rho 'the [a-z-]* skill' ~/.config/opencode/commands | sort -u` against those trees.
+- Skill discovery is cached per process: after adding, moving or editing a skill run `opencode service restart`,
+  then `opencode api GET /api/skill` (an empty list right after a start means the scan is pending, so query again),
+  and start a new pi session or `/reload`. Both follow a symlinked skill directory and recurse into it, so
+  `~/.agents/skills/okurz -> ~/local/agent-skills/skills` needs no extra entry.
 - `~/.config/opencode` and `~/bin` are git repos: commit with the `git-workflow` skill, then run `gitlint`.
 
 ## Constraints
