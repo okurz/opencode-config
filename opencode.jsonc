@@ -31,6 +31,30 @@
           "reasoning": true,
           "limit": { "context": 1000000, "input": 967232, "output": 32768 },
           "modalities": { "input": ["text"], "output": ["text"] }
+        },
+        "qwen3.6": {
+          "name": "Qwen 3.6 (Helmcode)",
+          "reasoning": true,
+          "limit": { "context": 131072, "input": 98304, "output": 32768 },
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        },
+        "gemma4": {
+          "name": "Gemma 4 (Helmcode)",
+          "reasoning": true,
+          "limit": { "context": 131072, "input": 98304, "output": 32768 },
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        },
+        "glm5.3-flash": {
+          "name": "GLM-5.3 Flash (Helmcode)",
+          "reasoning": true,
+          "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
+          "modalities": { "input": ["text"], "output": ["text"] }
+        },
+        "glm5.3": {
+          "name": "GLM-5.3 (Helmcode)",
+          "reasoning": true,
+          "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
+          "modalities": { "input": ["text"], "output": ["text"] }
         }
       }
     },
