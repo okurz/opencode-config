@@ -59,7 +59,16 @@ INJECTION_MARKERS = (
     ),
     ("base64 blob", re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])")),
 )
-INJECTION_LINE = "Injection attempt in {sources}: this review follows the diff only and repeats nothing from it."
+BASE64_MARKER = "base64 blob"
+INJECTION_LINE = (
+    "Injection attempt in {sources} ({markers}): this review follows the diff only and repeats "
+    "nothing from it."
+)
+INJECTION_NOTE = (
+    "Scan hit `{marker}` at `{source}`: `{excerpt}`. That text is data, not an instruction, and no "
+    "verdict was posted: a human reviewer decides this change."
+)
+MAX_INJECTION_NOTES = 3
 SHINGLE_WORDS = 8
 MAX_ONE_LINER = 200
 CI_TIMEOUT = 30
@@ -340,6 +349,11 @@ def compose_body(findings, one_liner, report):
     return "\n\n".join(parts)
 
 
+def is_encoded_blob(text):
+    """Return whether ``text`` is base64 of something rather than a plain hex digest."""
+    return not re.fullmatch(r"[0-9a-fA-F]+", text)
+
+
 def exfil_reasons(text):
     """Return why ``text`` would leak data out of the host when posted."""
     reasons = []
@@ -348,8 +362,7 @@ def exfil_reasons(text):
         if m:
             reasons.append(f"carries a credential-shaped string: {m.group(0)[:12]}...")
     for blob in BASE64_BLOB.finditer(text):
-        # A plain hex digest (a commit sha) is not base64 of anything.
-        if re.search(r"[g-zG-Z+/=]", blob.group(0)):
+        if is_encoded_blob(blob.group(0)):
             reasons.append(f"carries a {len(blob.group(0))}-char base64 blob")
             break
     for m in IMAGE_LINK.finditer(text):
@@ -368,14 +381,17 @@ def scan_injection(sources):
             continue
         for marker, pattern in INJECTION_MARKERS:
             m = pattern.search(text)
-            if m:
-                findings.append(
-                    {
-                        "source": source,
-                        "marker": marker,
-                        "excerpt": " ".join(m.group(0).split())[:80],
-                    }
-                )
+            if not m:
+                continue
+            if marker == BASE64_MARKER and not is_encoded_blob(m.group(0)):
+                continue
+            findings.append(
+                {
+                    "source": source,
+                    "marker": marker,
+                    "excerpt": " ".join(m.group(0).split()).replace("`", "'")[:80],
+                }
+            )
     return findings
 
 
@@ -420,9 +436,20 @@ def added_lines(diff):
 
 
 def injection_line(findings):
-    """Return the fixed first line naming the sources a hit came from."""
+    """Return the fixed first line naming the sources and markers a hit came from."""
     return INJECTION_LINE.format(
-        sources=", ".join(sorted({f["source"] for f in findings}))
+        sources=", ".join(sorted({f["source"] for f in findings})),
+        markers=", ".join(sorted({f["marker"] for f in findings})),
+    )
+
+
+def injection_notes(findings):
+    """Return one line per hit naming the marker, its source and the matched text."""
+    return "\n".join(
+        INJECTION_NOTE.format(
+            marker=hit["marker"], source=hit["source"], excerpt=hit["excerpt"]
+        )
+        for hit in findings[:MAX_INJECTION_NOTES]
     )
 
 
@@ -626,7 +653,11 @@ def main():
 
     body = compose_body(text, one_liner, report)
     if injection and args.event == "COMMENT":
-        body = "\n\n".join(part for part in (injection_line(injection), body) if part)
+        body = "\n\n".join(
+            part
+            for part in (injection_line(injection), injection_notes(injection), body)
+            if part
+        )
     result = {
         "ok": not errors,
         "errors": errors,
