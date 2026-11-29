@@ -1,0 +1,11 @@
+# Same rules as the other repositories in this account, without per-repo
+# exceptions: a conventional title is required, a body is not, because a
+# self-evident change has nothing to explain that the diff cannot.
+[general]
+contrib=contrib-title-conventional-commits
+ignore=body-min-length,body-is-missing
+regex-style-search=True
+
+[ignore-body-lines]
+# Accept lines stating only a long unwrappable URL
+regex=^https?:\/\/\S+$

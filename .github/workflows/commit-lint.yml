@@ -1,0 +1,24 @@
+name: commit-lint
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pip install --quiet gitlint-core==0.19.1
+      - name: Lint the pushed range
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            BASE="$(git rev-parse --verify --quiet HEAD^ || git rev-parse HEAD)"
+          fi
+          if [ "$BASE" = "$(git rev-parse HEAD)" ]; then
+            echo "no new commits to lint"
+            exit 0
+          fi
+          gitlint --commits "$BASE..HEAD"

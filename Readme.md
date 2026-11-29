@@ -160,7 +160,8 @@ Edits to this repository are configuration, not code. Before committing:
 - Validate `opencode.jsonc` as JSON with comments stripped. Lines beginning
   with `//` are comments in this file.
 - Check that every `{file:...}` placeholder resolves (see above).
-- Lint commit messages with `gitlint` where the commit is new.
+- Lint commit messages with `gitlint --commits "$(git rev-parse HEAD^)..HEAD"`. `.gitlint` requires a
+  conventional title, allows a subject-only commit, and CI lints the pushed range.
 - Run `~/local/agent-skills/scripts/check-internal-data.sh --root .` before pushing: the same patterns run in CI
   (`.github/workflows/internal-data.yml`), and deliberate exceptions live in `tools/allowed-public.txt` here.
 - Run a non-interactive smoke test against one provider:
