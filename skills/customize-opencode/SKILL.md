@@ -19,7 +19,7 @@ description: Use when editing opencode's own configuration (opencode.jsonc, AGEN
 Topic skills live in [okurz/agent-skills](https://github.com/okurz/agent-skills), checked out at `~/local/agent-skills`;
 edit them there. opencode and pi both scan `~/.agents/skills`, so nothing is mirrored: `~/.agents/skills/okurz`
 links that checkout and `~/.agents/skills/customize-opencode` links `skills/customize-opencode` here. opencode V1
-reads flat links in `~/.config/opencode-1/opencode/skills`; `~/.agents/sync-vendor-skills.sh` refreshes both.
+reads flat links in `~/.config/opencode-1/opencode/skills`; `~/local/agent-skills/scripts/sync-vendor-skills.sh` refreshes both.
 
 `~/.pi/agent/prompts/*.md` mirrors `~/.config/opencode/commands/*.md` as the same file. Edit only the opencode
 side, verify the mirror, and link any missing one:

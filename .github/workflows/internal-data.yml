@@ -11,4 +11,4 @@ jobs:
         with:
           repository: okurz/agent-skills
           path: .agent-skills
-      - run: .agent-skills/tools/check-internal-data.sh --root .
+      - run: .agent-skills/scripts/check-internal-data.sh --root .
