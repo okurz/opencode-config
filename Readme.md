@@ -15,7 +15,7 @@ through symlinks.
 | `agents/` | Sub-agent definitions (`explore`, `precision-fixer`, `pro-architect`) |
 | `prompts/` | Shared prompt fragments referenced from `opencode.jsonc` |
 | `commands/` | Slash commands; mirrored to pi as prompt templates |
-| `skills/` | Skills loaded on demand; mirrored to pi unchanged |
+| `skills/` | `customize-opencode` only, the rules for this repository; topic skills live in [agent-skills](https://github.com/okurz/agent-skills) |
 | `review-checklist.md` | Checklist used by the pre-push and review commands |
 | `review-protocol.md` | Read-only reviewer protocol used by the review commands |
 | `Modelfile.30b-32k` | Ollama Modelfile for a local 32k-context coder model |
@@ -125,14 +125,14 @@ command name. Groups:
 
 ## Skills
 
-Skills are `skills/<name>/SKILL.md` files with frontmatter (`name`,
-`description`). The description decides when an agent loads the skill.
-
-Project-specific skills cover openQA (`openqa-log-analysis`,
-`openqa-llm-investigate`, `openqa-svirt`), Perl and Python development,
-testing, Git workflow, RPM packaging, Leap package sync, Redmine access, and
-branch triage. Skills that are not project-specific come from the vendored
-upstream collections in `~/.agents/skills`.
+Only `skills/customize-opencode/SKILL.md` stays here, because it describes
+this repository's layout. The topic skills (openQA, Perl and Python
+development, testing, Git workflow, RPM packaging, Leap package sync, Redmine
+access, branch triage, …) live in
+[okurz/agent-skills](https://github.com/okurz/agent-skills), checked out at
+`~/local/agent-skills`. opencode and pi both scan `~/.agents/skills`, which
+holds a link to that checkout next to the vendored upstream collections, so no
+copy is mirrored.
 
 ## Review rules
 
@@ -148,7 +148,8 @@ keep in sync:
 
 - `~/.pi/agent/AGENTS.md` → `AGENTS.md`
 - `~/.pi/agent/prompts` → `commands/`
-- `~/.pi/agent/skills` → `skills/`
+
+Skills need no link of their own: pi scans `~/.agents/skills` like opencode.
 
 Edit files in this repository only. Do not edit the pi paths directly.
 

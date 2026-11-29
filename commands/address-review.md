@@ -15,7 +15,7 @@ Goal: fix valid issues AND prevent recurring classes of issues. Load the `code-r
 4. **Prevention Proposal**: Only if the class occurred >= 2 times (including this one) or is security-related, propose the most automatic target that fits (merge/rewrite existing entries; never append for one-offs):
    1. Repo linter/fixer/test (`tidy`, `perlcritic`, `eslint`, `xt/`, markdown check).
    2. Repo `AGENTS.md` or contributing docs.
-   3. Global `~/.config/opencode/AGENTS.md` or `~/.config/opencode/skills/`.
+   3. Global `~/.config/opencode/AGENTS.md`, `~/.config/opencode/skills/`, or a topic skill in `~/local/agent-skills/skills/`.
    4. `~/.config/opencode/review-checklist.md`.
 5. **Plan & Pause**: Track fixes and prevention proposals in `todowrite`. Present: (a) per-comment analysis and plan (implement or push back), (b) prevention proposals + target files, (c) draft thread replies. PAUSE AND WAIT for user approval before changing anything.
 6. **Implement Fixes**: For each approved fix, apply with `edit`/`write`, run tests/lint (`make tidy` or equivalent), and commit with `git commit --fixup <commit_hash>`.

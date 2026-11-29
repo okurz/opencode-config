@@ -10,17 +10,22 @@ description: Use when editing opencode's own configuration (opencode.jsonc, AGEN
 - `opencode.jsonc`: providers, plugins, permissions, agents. JSONC comments start with `//`.
 - `AGENTS.md`: global constraints and agent guidelines, shared with pi through a symlink.
 - `commands/<name>.md`: slash prompts; frontmatter `description`, body is the prompt with `$ARGUMENTS`.
-- `skills/<name>/SKILL.md`: frontmatter `name` (must equal the directory) and `description` starting with "Use when …". Reusable rules live here; commands stay thin procedures that reference them.
+- `skills/customize-opencode/SKILL.md`: the only skill in this repository, because it documents this layout. Topic skills live in `~/local/agent-skills` (see below).
 - `agents/<name>.md`: subagents; `prompts/*.txt`: prompts referenced by `agent` entries in `opencode.jsonc`.
 - `review-checklist.md`, `review-protocol.md`, `review-learnings.md`: review rules referenced by command prompts.
 
-## Mirroring to pi
+## Skills and mirroring to pi
 
-`~/.pi/agent/prompts/*.md` mirror `~/.config/opencode/commands/*.md` and `~/.pi/agent/skills/*/SKILL.md` mirror `~/.config/opencode/skills/*/SKILL.md` as the same file. Edit only the opencode side, verify each mirror, and link any missing one:
+Topic skills live in [okurz/agent-skills](https://github.com/okurz/agent-skills), checked out at `~/local/agent-skills`;
+edit them there. opencode and pi both scan `~/.agents/skills`, so nothing is mirrored: `~/.agents/skills/okurz`
+links that checkout and `~/.agents/skills/customize-opencode` links `skills/customize-opencode` here. opencode V1
+reads flat links in `~/.config/opencode-1/opencode/skills`; `~/.agents/sync-vendor-skills.sh` refreshes both.
+
+`~/.pi/agent/prompts/*.md` mirrors `~/.config/opencode/commands/*.md` as the same file. Edit only the opencode
+side, verify the mirror, and link any missing one:
 
 ```
 for f in ~/.config/opencode/commands/*.md; do n=$(basename $f); cmp -s $f ~/.pi/agent/prompts/$n || ln -f $f ~/.pi/agent/prompts/$n; done
-for f in ~/.config/opencode/skills/*/SKILL.md; do n=$(basename $(dirname $f)); d=~/.pi/agent/skills/$n; mkdir -p $d; cmp -s $f $d/SKILL.md || ln -f $f $d/SKILL.md; done
 ```
 
 Never edit a `~/.pi/agent` copy as an independent file.
@@ -29,7 +34,8 @@ Never edit a `~/.pi/agent` copy as an independent file.
 
 - Frontmatter: parse the `---` block with python `yaml.safe_load`; skills need `name` equal to their directory, commands a non-empty `description`.
 - `opencode.jsonc`: drop lines whose stripped content starts with `//`, then `json.loads`.
-- Skill references (`Load … the <name> skill`) must resolve to an existing `skills/<name>/SKILL.md`; check `grep -rho 'the [a-z-]* skill' ~/.config/opencode/commands | sort -u` against `ls ~/.config/opencode/skills`.
+- Skill references (`Load … the <name> skill`) must resolve to a `SKILL.md` under `skills/`, `~/local/agent-skills/skills/`
+  or `~/.agents/skills/`; check `grep -rho 'the [a-z-]* skill' ~/.config/opencode/commands | sort -u` against those trees.
 - `~/.config/opencode` and `~/bin` are git repos: commit with the `git-workflow` skill, then run `gitlint`.
 
 ## Constraints
