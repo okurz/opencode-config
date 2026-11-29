@@ -1,0 +1,3 @@
+github_pat_11ABCDEFG0abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH # tests/test_verify_review_claims.py fixture, not a credential
+re.compile(r"\b(?:github_pat_ # tools/verify-review-claims.py carries the detector's own pattern list
+"-----BEGIN RSA PRIVATE KEY-----", # tests/test_verify_review_claims.py fixture; quotes and comma keep real keys matched

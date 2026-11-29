@@ -1,0 +1,14 @@
+name: internal-data
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: okurz/agent-skills
+          path: .agent-skills
+      - run: .agent-skills/tools/check-internal-data.sh --root .

@@ -161,6 +161,8 @@ Edits to this repository are configuration, not code. Before committing:
   with `//` are comments in this file.
 - Check that every `{file:...}` placeholder resolves (see above).
 - Lint commit messages with `gitlint` where the commit is new.
+- Run `~/local/agent-skills/tools/check-internal-data.sh --root .` before pushing: the same patterns run in CI
+  (`.github/workflows/internal-data.yml`), and deliberate exceptions live in `tools/allowed-public.txt` here.
 - Run a non-interactive smoke test against one provider:
 
   ```sh
