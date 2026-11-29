@@ -121,7 +121,7 @@ command name. Groups:
   `wait-what`, `wayfinder`, `improve-codebase-architecture`.
 - **Vendored upstream commands**: `addy-*` (from addyosmani/agent-skills),
   `grill-*`, `domain-modeling`, `setup-matt-pocock-skills` (from
-  mattpocock/skills). Edit the whitelist, not the copies.
+  mattpocock/skills). Edit the passlist (`vendor-passlist.txt`), not the copies.
 
 ## Skills
 
