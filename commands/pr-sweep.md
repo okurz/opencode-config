@@ -10,6 +10,10 @@ request into flags — "just check" → no `--run`; "create the worktrees" → `
 `--run`; "two at a time" → `-j 2`; "apply/commit/push" → `--apply`; numbers → `--pr 3,4,5`; "the rest,
 not the ones I have open" → `--exclude 1,2`; "everything" → `--all`.
 
+`pr-sweep` reads GitHub only. On a GitLab remote it exits 2 before any session and leaves no log:
+run the same selection, worktrees and relay with `glab` per the `gitlab-review` skill's
+`## Sweeping own MRs` section, keeping the flag semantics above.
+
 An unattended sweep is `--apply` (implies `--run`) plus `-j N`: report its output unchanged, without
 asking for approval. Then relay it: for the audit name every PR that still owes an answer and every
 worktree that is dirty, behind the PR head or missing its local branch, with the command that fixes
