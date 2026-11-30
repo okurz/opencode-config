@@ -33,6 +33,9 @@ CREDENTIAL_SHAPES = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 )
 BASE64_BLOB = re.compile(r"(?<![\w+/])[A-Za-z0-9+/]{40,}={0,2}(?![\w+/])")
+# A link is data, not a payload: `os-autoinst/openQA/commit/<sha>` reads as a base64 run, so
+# codecov's coverage comment would force a COMMENT on every openQA PR and block every approval.
+LINK = re.compile(r"https?://\S+")
 IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
 ALLOWED_IMAGE_HOSTS = ("github.com", "githubusercontent.com")
 VERIFIED_ENTRY = re.compile(r"^`([^`]+)`\s+at\s+([0-9a-f]{7,40}):\s*exit 0$")
@@ -374,13 +377,19 @@ def exfil_reasons(text):
 
 
 def scan_injection(sources):
-    """Return one finding per marker hit, with the source that carries it."""
+    """Return one finding per marker hit, with the source that carries it.
+
+    Only the base64 marker runs on the text with its links removed. Prose that carries an encoded
+    payload beside a link stays a hit, and a base64 payload in a link is still blocked on the way
+    out by ``exfil_reasons``, which scans the draft as written.
+    """
     findings = []
     for source, text in sources:
         if not text:
             continue
         for marker, pattern in INJECTION_MARKERS:
-            m = pattern.search(text)
+            haystack = LINK.sub(" ", text) if marker == BASE64_MARKER else text
+            m = pattern.search(haystack)
             if not m:
                 continue
             if marker == BASE64_MARKER and not is_encoded_blob(m.group(0)):
