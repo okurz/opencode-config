@@ -353,8 +353,16 @@ def compose_body(findings, one_liner, report):
 
 
 def is_encoded_blob(text):
-    """Return whether ``text`` is base64 of something rather than a plain hex digest."""
-    return not re.fullmatch(r"[0-9a-fA-F]+", text)
+    """Return whether ``text`` looks like an encoded payload rather than a digest or a path.
+
+    A hex digest is readable text, and a path such as
+    ``registry.opensuse.org/devel/openqa/containers/opensuse/openqa`` is a 40+ character run of the
+    base64 alphabet, so neither can carry an instruction. A payload is a single run, or one whose
+    padding or ``+`` shows it is not a path; a path-shaped run is data.
+    """
+    if re.fullmatch(r"[0-9a-fA-F]+", text):
+        return False
+    return "/" not in text or "+" in text or "=" in text
 
 
 def exfil_reasons(text):

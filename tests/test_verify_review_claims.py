@@ -504,6 +504,23 @@ def test_scan_refuses_every_verdict_but_comment(gate, event):
     assert any("post a COMMENT naming the source, never " + event in e for e in out["errors"])
 
 
+CONTAINER_PATH = "registry.opensuse.org/devel/openqa/containers/opensuse/openqa"
+
+
+def test_scan_ignores_a_container_path_in_an_added_line(gate):
+    diff = (
+        "diff --git a/Makefile b/Makefile\n--- a/Makefile\n+++ b/Makefile\n"
+        f"@@ -1,1 +1,2 @@\n image: {CONTAINER_PATH}\n+image: {CONTAINER_PATH}\n"
+    )
+
+    def run(cmd, cwd=None):
+        return subprocess.CompletedProcess(cmd, 0, diff, "")
+
+    code, out = gate(scan=True, run=run)
+    assert code == 0, out["errors"]
+    assert out["injection"] == []
+
+
 CODECOV_COMMENT = (
     "Coverage [84135d4](https://app.codecov.io/gh/os-autoinst/openQA/commit/"
     "84135d4ebb74ff4b419ac52f4b66775f94323e03?dropdown=coverage&el=desc) fell to 87%."
