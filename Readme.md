@@ -65,9 +65,10 @@ plus `node postinstall.mjs` inside the installed package, because npm runs with
 
 Endpoints and API keys are never stored in this repository. `opencode.jsonc`
 references them with `{file:...}` placeholders that opencode resolves at
-startup. The referenced files live outside the repo, in
-`~/.config/opencode_secrets/` (for endpoint URLs and keys) or in the home
-directory (for some tokens):
+startup. The referenced files live outside the repo, in `~/.secrets/` (its own
+local git repository, shared with trusted hosts by syncthing, mode 0600) or in
+the home directory (for some tokens). `~/.config/opencode_secrets` remains a
+symlink to `~/.secrets` for scripts that predate the move:
 
 - `gateway_<name>_url` and `gateway_<name>_key`: LiteLLM-style gateways
 - `ollama_url`, `lmstudio_<name>_url`: local or LAN model servers
