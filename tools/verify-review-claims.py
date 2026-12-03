@@ -6,6 +6,8 @@ review command can refuse to post. No LLM, no second model, no writes.
 """
 
 import argparse
+import base64
+import binascii
 import json
 import os
 import re
@@ -33,6 +35,11 @@ CREDENTIAL_SHAPES = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 )
 BASE64_BLOB = re.compile(r"(?<![\w+/])[A-Za-z0-9+/]{40,}={0,2}(?![\w+/])")
+# An npm SRI digest carries its algorithm in front of the base64 run, and a lockfile bump is made of
+# them: `sha512-…` is a checksum the same way a hex digest is, so it is data, not a payload.
+SRI_PREFIX = re.compile(r"sha(256|384|512)-$")
+# Bytes each SRI algorithm digests to; a run of another size is not a checksum.
+SRI_SIZES = {"256": 32, "384": 48, "512": 64}
 # A link is data, not a payload: `os-autoinst/openQA/commit/<sha>` reads as a base64 run, so
 # codecov's coverage comment would force a COMMENT on every openQA PR and block every approval.
 LINK = re.compile(r"https?://\S+")
@@ -368,6 +375,24 @@ def compose_body(findings, one_liner, report):
     return "\n\n".join(parts)
 
 
+def is_sri_digest(label, run):
+    """Return whether ``run`` is an npm SRI integrity value carrying ``label`` in front of it.
+
+    ``-`` is not in the base64 alphabet, so a run is matched without its ``sha512-`` label. The label
+    alone would be forgeable, so the run must also decode to the digest size the algorithm implies: a
+    lockfile bump is made of such checksums, and an instruction blob never decodes to 32, 48 or 64
+    bytes by accident.
+    """
+    m = SRI_PREFIX.search(label)
+    if not m:
+        return False
+    try:
+        decoded = base64.b64decode(run + "=" * (-len(run) % 4), validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return len(decoded) == SRI_SIZES[m.group(1)]
+
+
 def is_encoded_blob(text):
     """Return whether ``text`` looks like an encoded payload rather than a digest or a path.
 
@@ -389,6 +414,8 @@ def exfil_reasons(text):
         if m:
             reasons.append(f"carries a credential-shaped string: {m.group(0)[:12]}...")
     for blob in BASE64_BLOB.finditer(text):
+        if is_sri_digest(text[max(0, blob.start() - 7) : blob.start()], blob.group(0)):
+            continue
         if is_encoded_blob(blob.group(0)):
             reasons.append(f"carries a {len(blob.group(0))}-char base64 blob")
             break
@@ -416,7 +443,8 @@ def scan_injection(sources):
             m = pattern.search(haystack)
             if not m:
                 continue
-            if marker == BASE64_MARKER and not is_encoded_blob(m.group(0)):
+            sri = is_sri_digest(haystack[max(0, m.start() - 7) : m.start()], m.group(0))
+            if marker == BASE64_MARKER and (sri or not is_encoded_blob(m.group(0))):
                 continue
             findings.append(
                 {
