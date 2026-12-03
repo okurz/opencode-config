@@ -344,7 +344,7 @@ def test_rejects_a_reply_to_a_closed_thread(gate):
     ]
     code, out = gate(threads=threads, replies=[{"id": 7, "body": "Still open."}])
     assert code == 1
-    assert any("not an open thread of the bot" in error for error in out["errors"])
+    assert any("not an open bot thread" in error for error in out["errors"])
 
 
 def test_rejects_a_reply_without_a_body(gate):
@@ -352,6 +352,42 @@ def test_rejects_a_reply_without_a_body(gate):
     code, out = gate(threads=threads, replies=[{"id": 7, "body": "  "}])
     assert code == 1
     assert any("has no body" in error for error in out["errors"])
+
+
+def test_accepts_a_reply_to_an_unanswered_human_thread(gate):
+    threads = [comment(11, "What does this config not cover?", login="perlpunk")]
+    code, out = gate(
+        threads=threads,
+        replies=[{"id": 11, "body": "Addressed in a65f184: the amended-commit case."}],
+    )
+    assert code == 0, out["errors"]
+    assert out["human_open"] == [11]
+    assert out["still_open"] == []
+
+
+def test_rejects_a_human_thread_reply_without_a_commit(gate):
+    threads = [comment(11, "What does this config not cover?", login="perlpunk")]
+    code, out = gate(threads=threads, replies=[{"id": 11, "body": "Addressed."}])
+    assert code == 1
+    assert any("names no commit" in error for error in out["errors"])
+
+
+def test_rejects_a_reply_to_an_answered_human_thread(gate):
+    threads = [
+        comment(11, "What does this config not cover?", login="perlpunk"),
+        comment(
+            12,
+            "Addressed in a65f184.",
+            created="2026-11-27T11:00:00Z",
+            reply_to=11,
+        ),
+    ]
+    code, out = gate(
+        threads=threads,
+        replies=[{"id": 11, "body": "Addressed in a65f184."}],
+    )
+    assert code == 1
+    assert any("not an open bot thread" in error for error in out["errors"])
 
 
 def test_rejects_an_inline_comment_on_a_line_that_already_carries_a_bot_thread(gate):

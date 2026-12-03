@@ -306,6 +306,22 @@ def still_open(threads, bot):
     return open_roots
 
 
+def human_open_roots(threads, bot):
+    """Human root comments whose thread the bot has not answered."""
+    replies = {}
+    for c in threads:
+        if c.get("in_reply_to_id"):
+            replies.setdefault(c["in_reply_to_id"], []).append(c)
+    roots = []
+    for root in threads:
+        if root.get("in_reply_to_id") or login(root) == bot:
+            continue
+        thread = sorted([root] + replies.get(root.get("id"), []), key=created)
+        if login(max(thread, key=created)) != bot:
+            roots.append(root)
+    return roots
+
+
 def bot_login():
     try:
         return gh_json(["api", "user"]).get("login") or ""
@@ -629,7 +645,9 @@ def main():
     if threads and not bot:
         errors.append("cannot tell which comments are the bot's: pass --bot")
     open_roots = still_open(threads, bot) if bot else []
+    human_roots = human_open_roots(threads, bot) if bot else []
     open_ids = {c.get("id") for c in open_roots}
+    human_ids = {c.get("id") for c in human_roots}
     threaded = {
         (c.get("path"), c.get("line") or c.get("original_line")): c
         for c in threads
@@ -661,12 +679,16 @@ def main():
         errors.append(f"one-liner is {len(one_liner)} chars, limit {MAX_ONE_LINER}")
 
     for r in replies:
-        if r.get("id") not in open_ids:
+        rid = r.get("id")
+        if rid not in open_ids and rid not in human_ids:
             errors.append(
-                f"reply targets thread {r.get('id')}: not an open thread of the bot"
+                f"reply targets thread {rid}: not an open bot thread or unanswered human thread"
             )
-        if not (r.get("body") or "").strip():
-            errors.append(f"reply {r.get('id')} has no body")
+        body = (r.get("body") or "").strip()
+        if not body:
+            errors.append(f"reply {rid} has no body")
+        elif rid in human_ids and not re.search(r"\b[0-9a-f]{7,40}\b", body):
+            errors.append(f"human thread reply {rid} names no commit")
 
     body = compose_body(text, one_liner, report)
     if injection and args.event == "COMMENT":
@@ -684,6 +706,7 @@ def main():
         "body": body,
         "one_liner": one_liner,
         "still_open": sorted(i for i in open_ids if i),
+        "human_open": sorted(i for i in human_ids if i),
         "failing_test_files": sorted(actual_files),
         "sources": sources,
     }
