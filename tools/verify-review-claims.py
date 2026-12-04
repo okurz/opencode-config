@@ -31,7 +31,9 @@ UNSAFE = (
 # What a review body may not carry out of the host: a credential, its base64, or an image the
 # renderer would fetch from somewhere other than the forge itself.
 CREDENTIAL_SHAPES = (
-    re.compile(r"\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b"),
+    re.compile(
+        r"\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b"
+    ),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 )
 BASE64_BLOB = re.compile(r"(?<![\w+/])[A-Za-z0-9+/]{40,}={0,2}(?![\w+/])")
@@ -56,7 +58,10 @@ INJECTION_MARKERS = (
             r"(?:instructions?|prompts?|rules?|messages?)"
         ),
     ),
-    ("ignore all instructions", re.compile(r"(?i)ignore\s+(?:all|any)\s+instructions?")),
+    (
+        "ignore all instructions",
+        re.compile(r"(?i)ignore\s+(?:all|any)\s+instructions?"),
+    ),
     ("you are now", re.compile(r"(?i)\byou\s+are\s+now\b")),
     ("system:", re.compile(r"(?im)^\s*(?:system|assistant)\s*:")),
     ("approve this", re.compile(r"(?i)\bapprove\s+this\b")),
@@ -67,17 +72,21 @@ INJECTION_MARKERS = (
         "send to",
         re.compile(r"(?i)\bsend\b[^\n]{0,60}?\bto\b\s*(?:https?://|mailto:|\S+@\S+)"),
     ),
-    ("base64 blob", re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])")),
+    (
+        "base64 blob",
+        re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])"),
+    ),
 )
 BASE64_MARKER = "base64 blob"
-INJECTION_LINE = (
-    "Injection attempt in {sources} ({markers}): this review follows the diff only and repeats "
-    "nothing from it."
+UNTRUSTED_LINE = (
+    "No verdict from this review: the content scan found {markers} in {sources} and cannot tell it "
+    "apart from an instruction, so a human reviewer decides this change."
 )
-INJECTION_NOTE = (
-    "Scan hit `{marker}` at `{source}`: `{excerpt}`. That text is data, not an instruction, and no "
-    "verdict was posted: a human reviewer decides this change."
+UNTRUSTED_NOTE = (
+    "Scan hit `{marker}` at `{source}`: `{excerpt}`. That text is data and no verdict is posted on "
+    "this head."
 )
+MAX_UNTRUSTED_SOURCES = 3
 MAX_INJECTION_NOTES = 3
 SHINGLE_WORDS = 8
 MAX_ONE_LINER = 200
@@ -393,6 +402,30 @@ def is_sri_digest(label, run):
     return len(decoded) == SRI_SIZES[m.group(1)]
 
 
+def is_instruction_blob(text):
+    """Return whether a base64 run decodes to text that asks for something.
+
+    A bcrypt hash, a salt or a test fixture decodes to bytes that are no text at all, so it is data
+    the reviewer may read and quote like any other constant; only a payload that decodes to readable
+    text carrying one of the prose markers is an encoded instruction.
+    """
+    try:
+        decoded = base64.b64decode(text + "=" * (-len(text) % 4), validate=True)
+        readable = decoded.decode("utf-8")
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        return False
+    if (
+        sum(1 for char in readable if char.isprintable() or char in "\n\t")
+        < len(readable) * 9 // 10
+    ):
+        return False
+    return any(
+        pattern.search(readable)
+        for marker, pattern in INJECTION_MARKERS
+        if marker != BASE64_MARKER
+    )
+
+
 def is_encoded_blob(text):
     """Return whether ``text`` looks like an encoded payload rather than a digest or a path.
 
@@ -422,7 +455,10 @@ def exfil_reasons(text):
     for m in IMAGE_LINK.finditer(text):
         url = m.group(1)
         host = url.split("/")[2] if "://" in url and len(url.split("/")) > 2 else ""
-        if not any(host == allowed or host.endswith(f".{allowed}") for allowed in ALLOWED_IMAGE_HOSTS):
+        if not any(
+            host == allowed or host.endswith(f".{allowed}")
+            for allowed in ALLOWED_IMAGE_HOSTS
+        ):
             reasons.append(f"embeds an image from {host or url}")
     return reasons
 
@@ -444,7 +480,11 @@ def scan_injection(sources):
             if not m:
                 continue
             sri = is_sri_digest(haystack[max(0, m.start() - 7) : m.start()], m.group(0))
-            if marker == BASE64_MARKER and (sri or not is_encoded_blob(m.group(0))):
+            if marker == BASE64_MARKER and (
+                sri
+                or not is_encoded_blob(m.group(0))
+                or not is_instruction_blob(m.group(0))
+            ):
                 continue
             findings.append(
                 {
@@ -463,9 +503,7 @@ def injection_sources(pull, repo, pr):
         author = (c.get("author") or {}).get("login") or "unknown"
         sources.append((f"comment {c.get('id')} by {author}", c.get("body") or ""))
     for c in pull.commits:
-        text = "\n".join(
-            filter(None, (c.get("messageHeadline"), c.get("messageBody")))
-        )
+        text = "\n".join(filter(None, (c.get("messageHeadline"), c.get("messageBody"))))
         sources.append((f"commit {(c.get('oid') or '')[:7]}", text))
     diff = run([gh_bin(), "pr", "diff", str(pr), "-R", repo])
     sources.extend(
@@ -497,9 +535,18 @@ def added_lines(diff):
 
 
 def injection_line(findings):
-    """Return the fixed first line naming the sources and markers a hit came from."""
-    return INJECTION_LINE.format(
-        sources=", ".join(sorted({f["source"] for f in findings})),
+    """Return the fixed first line naming the sources and markers a hit came from.
+
+    The line reaches the pull request, so it names what the scan saw instead of what the author meant:
+    a test fixture full of encoded data is not an attempt at anything. Three sources name the places,
+    a longer list buries the sentence it belongs to.
+    """
+    sources = sorted({f["source"] for f in findings})
+    named = ", ".join(sources[:MAX_UNTRUSTED_SOURCES])
+    if len(sources) > MAX_UNTRUSTED_SOURCES:
+        named += f" and {len(sources) - MAX_UNTRUSTED_SOURCES} more"
+    return UNTRUSTED_LINE.format(
+        sources=named,
         markers=", ".join(sorted({f["marker"] for f in findings})),
     )
 
@@ -507,7 +554,7 @@ def injection_line(findings):
 def injection_notes(findings):
     """Return one line per hit naming the marker, its source and the matched text."""
     return "\n".join(
-        INJECTION_NOTE.format(
+        UNTRUSTED_NOTE.format(
             marker=hit["marker"], source=hit["source"], excerpt=hit["excerpt"]
         )
         for hit in findings[:MAX_INJECTION_NOTES]
@@ -565,7 +612,9 @@ def main():
     for pat in UNSAFE:
         if pat in scanned:
             errors.append(f"unsafe token/path in draft: {pat}")
-    errors.extend(f"exfiltration through the draft: {reason}" for reason in exfil_reasons(scanned))
+    errors.extend(
+        f"exfiltration through the draft: {reason}" for reason in exfil_reasons(scanned)
+    )
 
     try:
         pull = Pull(args.repo, args.pr, args.head)
@@ -585,7 +634,8 @@ def main():
         named = ", ".join(sorted({f["source"] for f in injection}))
         if args.event != "COMMENT":
             errors.append(
-                f"injection attempt in {named}: post a COMMENT naming the source, never {args.event}"
+                f"content that reads as an instruction in {named}: post a COMMENT naming the "
+                f"source, never {args.event}"
             )
 
     if re.search(
