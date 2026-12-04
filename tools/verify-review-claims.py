@@ -155,6 +155,29 @@ class Pull:
         }
         self.rollup = self.data.get("statusCheckRollup") or []
         self._ci = None
+        self._review_commits = None
+
+    def review_commits(self):
+        """Map the numeric review id to the commit that review judged, read once.
+
+        A thread comment names its review only by that number, so this is what lets the gate tell
+        whether the bot already had its say on the head the reply would be posted at.
+        """
+        if self._review_commits is not None:
+            return self._review_commits
+        res = run(
+            [
+                gh_bin(),
+                "api",
+                "--paginate",
+                f"repos/{self.repo}/pulls/{self.pr}/reviews?per_page=100",
+                "--jq",
+                r'.[] | "\(.id)\t\(.commit_id)"',
+            ]
+        )
+        rows = [line.split("\t") for line in res.stdout.splitlines() if "\t" in line]
+        self._review_commits = {int(row[0]): row[1] for row in rows if row[0].isdigit()}
+        return self._review_commits
 
     def checks(self):
         out = []
@@ -320,6 +343,74 @@ def still_open(threads, bot):
         if not any(login(c) != bot and created(c) > created(last) for c in thread):
             open_roots.append(root)
     return open_roots
+
+
+def thread_map(threads):
+    """Group the comments by thread root id, each thread oldest first."""
+    groups = {}
+    for c in threads:
+        groups.setdefault(c.get("in_reply_to_id") or c.get("id"), []).append(c)
+    return {root: sorted(items, key=created) for root, items in groups.items()}
+
+
+def redundant_replies(threads, replies, stamps, bot, head):
+    """Return the replies that would add a second bot comment on an unchanged thread.
+
+    A thread carries one bot comment per head: the bot's earlier comment already states the finding at
+    that commit, so a second one is noise unless a human wrote after it. Only then is there something
+    to answer; otherwise the earlier comment is edited in place.
+    """
+    groups = thread_map(threads)
+    out = []
+    for reply in replies:
+        if reply.get("comment"):
+            continue
+        thread = groups.get(reply.get("id"), [])
+        own = [c for c in thread if login(c) == bot]
+        if not own or not any(
+            stamps.get(c.get("pull_request_review_id")) == head for c in own
+        ):
+            continue
+        last = max(own, key=created)
+        if any(login(c) != bot and created(c) > created(last) for c in thread):
+            continue
+        out.append(reply)
+    return out
+
+
+def accepted_edits(threads, replies, bot):
+    """Return the edits the bot may make and an error for every edit of somebody else's comment."""
+    groups = thread_map(threads)
+    accepted, errors = [], []
+    for reply in replies:
+        comment = reply.get("comment")
+        if not comment:
+            continue
+        thread = groups.get(reply.get("id"), [])
+        own = [
+            c for c in thread if str(c.get("id")) == str(comment) and login(c) == bot
+        ]
+        body = (reply.get("body") or "").strip()
+        if not own:
+            errors.append(
+                f"edit targets comment {comment}: not the bot's comment in thread {reply.get('id')}"
+            )
+        elif not body:
+            errors.append(f"edit of comment {comment} has no body")
+        else:
+            accepted.append({"comment": own[0]["id"], "body": body})
+    return accepted, errors
+
+
+def answered_bot_roots(threads, bot):
+    """Bot root comments whose thread a human answered last, so the bot owes that human a word."""
+    groups = thread_map(threads)
+    roots = []
+    for root, thread in groups.items():
+        if login(thread[0]) != bot or login(max(thread, key=created)) == bot:
+            continue
+        roots.append(thread[0])
+    return roots
 
 
 def human_open_roots(threads, bot):
@@ -724,8 +815,10 @@ def main():
         errors.append("cannot tell which comments are the bot's: pass --bot")
     open_roots = still_open(threads, bot) if bot else []
     human_roots = human_open_roots(threads, bot) if bot else []
+    answered_roots = answered_bot_roots(threads, bot) if bot else []
     open_ids = {c.get("id") for c in open_roots}
     human_ids = {c.get("id") for c in human_roots}
+    answerable_ids = open_ids | human_ids | {c.get("id") for c in answered_roots}
     threaded = {
         (c.get("path"), c.get("line") or c.get("original_line")): c
         for c in threads
@@ -758,7 +851,9 @@ def main():
 
     for r in replies:
         rid = r.get("id")
-        if rid not in open_ids and rid not in human_ids:
+        if r.get("comment"):
+            continue
+        if rid not in answerable_ids:
             errors.append(
                 f"reply targets thread {rid}: not an open bot thread or unanswered human thread"
             )
@@ -767,6 +862,18 @@ def main():
             errors.append(f"reply {rid} has no body")
         elif rid in human_ids and not re.search(r"\b[0-9a-f]{7,40}\b", body):
             errors.append(f"human thread reply {rid} names no commit")
+    repeats = (
+        redundant_replies(threads, replies, pull.review_commits(), bot, pull.head)
+        if bot
+        else []
+    )
+    for r in repeats:
+        errors.append(
+            f"reply in thread {r.get('id')} repeats the bot's own comment at {pull.head[:8]}: "
+            "no human answered it, so edit that comment instead of adding one"
+        )
+    edits, edit_errors = accepted_edits(threads, replies, bot) if bot else ([], [])
+    errors.extend(edit_errors)
 
     body = compose_body(text, one_liner, report)
     if injection and args.event == "COMMENT":
@@ -783,6 +890,14 @@ def main():
         "injection": injection,
         "body": body,
         "one_liner": one_liner,
+        "replies": [
+            {"id": r.get("id"), "body": (r.get("body") or "").strip()}
+            for r in replies
+            if not r.get("comment")
+            and (r.get("body") or "").strip()
+            and r not in repeats
+        ],
+        "edits": edits,
         "still_open": sorted(i for i in open_ids if i),
         "human_open": sorted(i for i in human_ids if i),
         "failing_test_files": sorted(actual_files),

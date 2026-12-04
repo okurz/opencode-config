@@ -332,7 +332,7 @@ def test_counts_a_thread_the_bot_reopened_after_a_human_reply(gate):
     assert out["one_liner"] == "1 point from the 2026-11-27 review still open."
 
 
-def test_rejects_a_reply_to_a_closed_thread(gate):
+def test_allows_a_reply_to_a_thread_a_human_answered(gate):
     threads = [
         comment(7, "The fetch_data point."),
         comment(
@@ -343,9 +343,24 @@ def test_rejects_a_reply_to_a_closed_thread(gate):
             reply_to=7,
         ),
     ]
-    code, out = gate(threads=threads, replies=[{"id": 7, "body": "Still open."}])
+    code, out = gate(threads=threads, replies=[{"id": 7, "body": "Still open at abc1234: the guard reads one lock."}])
+    assert code == 0, out["errors"]
+    assert out["replies"] == [{"id": 7, "body": "Still open at abc1234: the guard reads one lock."}]
+
+
+def test_rejects_a_reply_to_a_thread_the_bot_already_answered(gate):
+    threads = [
+        comment(7, "A question from the reviewer.", login="perlpunk"),
+        comment(
+            9,
+            "Addressed in 1a2b3c4.",
+            created="2026-11-27T11:00:00Z",
+            reply_to=7,
+        ),
+    ]
+    code, out = gate(threads=threads, replies=[{"id": 7, "body": "Addressed in 1a2b3c4 again."}])
     assert code == 1
-    assert any("not an open bot thread" in error for error in out["errors"])
+    assert any("not an open bot thread or unanswered human thread" in error for error in out["errors"])
 
 
 def test_rejects_a_reply_without_a_body(gate):
@@ -745,3 +760,135 @@ def test_allows_a_plain_link_and_a_commit_sha(gate):
         draft="See https://doc.opensuse.org/guide and the head 0123456789abcdef0123456789abcdef01234567.\n"
     )
     assert code == 0, out["errors"]
+
+
+def thread_comment(cid, *, login, created, reply_to=None, review=None):
+    entry = {
+        "id": cid,
+        "body": "a finding",
+        "user": {"login": login},
+        "created_at": created,
+        "path": "t/01-foo.t",
+        "line": 3,
+    }
+    if reply_to:
+        entry["in_reply_to_id"] = reply_to
+    if review:
+        entry["pull_request_review_id"] = review
+    return entry
+
+
+def review_listing(pairs):
+    """Answer the review listing with ``(numeric id, commit)`` pairs and everything else with noise."""
+
+    def run(cmd, cwd=None):
+        if any("reviews?per_page=100" in str(part) for part in cmd):
+            return subprocess.CompletedProcess(
+                cmd, 0, "".join(f"{number}\t{commit}\n" for number, commit in pairs), ""
+            )
+        return subprocess.CompletedProcess(cmd, 0, "line\n" * 40, "")
+
+    return run
+
+
+def test_a_second_bot_comment_on_the_same_thread_is_refused(gate):
+    threads = [thread_comment(1, login=BOT, created="2026-12-03T21:55:28Z", review=100)]
+    replies = [{"id": 1, "body": "Still open at abc1234, the head this was raised on: ..."}]
+
+    code, out = gate(
+        draft="One finding.\n",
+        threads=threads,
+        replies=replies,
+        run=review_listing([(100, HEAD)]),
+    )
+
+    assert code == 1
+    assert any("repeats the bot's own comment at abc1234" in error for error in out["errors"]), out["errors"]
+    assert out["replies"] == []
+
+
+def test_a_reply_after_a_human_answer_is_allowed(gate):
+    threads = [
+        thread_comment(1, login=BOT, created="2026-12-03T21:55:28Z", review=100),
+        thread_comment(2, login="perlpunk", created="2026-12-04T08:00:00Z", reply_to=1),
+    ]
+    replies = [{"id": 1, "body": "Added in abc1234: the guard now reads both locks."}]
+
+    code, out = gate(
+        draft="One finding.\n",
+        threads=threads,
+        replies=replies,
+        run=review_listing([(100, HEAD)]),
+    )
+
+    assert code == 0, out["errors"]
+    assert out["replies"] == [{"id": 1, "body": "Added in abc1234: the guard now reads both locks."}]
+
+
+def test_a_reply_on_a_thread_the_bot_last_wrote_at_another_head_is_allowed(gate):
+    threads = [thread_comment(1, login=BOT, created="2026-12-01T10:00:00Z", review=100)]
+    replies = [{"id": 1, "body": "Still open at 9999999: the guard still reads one lock."}]
+
+    code, out = gate(
+        draft="One finding.\n",
+        threads=threads,
+        replies=replies,
+        run=review_listing([(100, "9999999")]),
+    )
+
+    assert code == 0, out["errors"]
+    assert len(out["replies"]) == 1
+
+
+def test_editing_the_bots_own_comment_is_accepted(gate):
+    threads = [
+        thread_comment(1, login=BOT, created="2026-12-03T21:55:28Z", review=100),
+        thread_comment(2, login=BOT, created="2026-12-04T20:53:01Z", reply_to=1, review=200),
+    ]
+    replies = [{"id": 1, "comment": 2, "body": "Still open at abc1234: the second case retries either way."}]
+
+    code, out = gate(
+        draft="One finding.\n",
+        threads=threads,
+        replies=replies,
+        run=review_listing([(100, HEAD), (200, HEAD)]),
+    )
+
+    assert code == 0, out["errors"]
+    assert out["edits"] == [
+        {"comment": 2, "body": "Still open at abc1234: the second case retries either way."}
+    ]
+    assert out["replies"] == []
+
+
+def test_editing_a_human_comment_is_refused(gate):
+    threads = [
+        thread_comment(1, login="perlpunk", created="2026-12-03T21:55:28Z"),
+        thread_comment(2, login=BOT, created="2026-12-04T20:53:01Z", reply_to=1, review=200),
+    ]
+    replies = [{"id": 1, "comment": 1, "body": "Rewrites the reviewer's words."}]
+
+    code, out = gate(
+        draft="One finding.\n",
+        threads=threads,
+        replies=replies,
+        run=review_listing([(200, HEAD)]),
+    )
+
+    assert code == 1
+    assert any("not the bot's comment in thread 1" in error for error in out["errors"]), out["errors"]
+
+
+def test_an_edit_without_a_body_is_refused(gate):
+    threads = [thread_comment(1, login=BOT, created="2026-12-03T21:55:28Z", review=100)]
+    replies = [{"id": 1, "comment": 1, "body": "   "}]
+
+    code, out = gate(
+        draft="One finding.\n",
+        threads=threads,
+        replies=replies,
+        run=review_listing([(100, HEAD)]),
+    )
+
+    assert code == 1
+    assert any("edit of comment 1 has no body" in error for error in out["errors"]), out["errors"]
