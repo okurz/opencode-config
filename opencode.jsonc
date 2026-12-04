@@ -62,7 +62,18 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "llama.cpp (local)",
       "options": {
-        "baseURL": "http://localhost:8080/v1"
+        "baseURL": "http://localhost:9931/v1",
+        "timeout": 12000000,
+        "chunkTimeout": 12000000
+      },
+      "models": {
+        "prism-ml/Ternary-Bonsai-2.5-27B-GGUF:Q2_0": {
+          "name": "Bonsai 2.5 27B Q2_0 (local llama.cpp, CPU)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": { "context": 65536, "input": 57344, "output": 8192 },
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        }
       }
     },
     "llama_cpp_osd": {
