@@ -32,6 +32,12 @@
           "limit": { "context": 1000000, "input": 967232, "output": 32768 },
           "modalities": { "input": ["text"], "output": ["text"] }
         },
+        "qwen4-35b-a3b": {
+          "name": "Qwen 4 (Helmcode)",
+          "reasoning": true,
+          "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        },
         "qwen3.6": {
           "name": "Qwen 3.6 (Helmcode)",
           "reasoning": true,
