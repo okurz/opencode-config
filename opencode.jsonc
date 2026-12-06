@@ -15,11 +15,11 @@
     { "action": "external_directory", "resource": "~/.config/opencode/**", "effect": "allow" },
     { "action": "skill", "resource": "*", "effect": "allow" }
   ],
-  "provider": {
+  "providers": {
     "helmcode": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "Helmcode",
-      "options": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
         "baseURL": "{file:~/.secrets/helmcode_url}",
         "apiKey": "{file:~/.secrets/helmcode_suse_api_key}",
         "timeout": 12000000,
@@ -28,42 +28,63 @@
       "models": {
         "deepseek-v4-flash": {
           "name": "DeepSeek V4.1 Flash (1017)",
-          "reasoning": true,
           "limit": { "context": 1000000, "input": 967232, "output": 32768 },
-          "modalities": { "input": ["text"], "output": ["text"] }
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
+          }
         },
         "qwen4-35b-a3b": {
           "name": "Qwen 4 (Helmcode)",
-          "reasoning": true,
           "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
-          "modalities": { "input": ["text", "image"], "output": ["text"] }
+          "settings": { "reasoningEffort": "xhigh" },
+          "capabilities": {
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high", "xhigh"] }
+          }
         },
         "qwen3.6": {
           "name": "Qwen 3.6 (Helmcode)",
-          "reasoning": true,
           "limit": { "context": 131072, "input": 98304, "output": 32768 },
-          "modalities": { "input": ["text", "image"], "output": ["text"] }
+          "capabilities": {
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
+          }
         },
         "gemma4": {
           "name": "Gemma 4 (Helmcode)",
-          "reasoning": true,
           "limit": { "context": 131072, "input": 98304, "output": 32768 },
-          "modalities": { "input": ["text", "image"], "output": ["text"] }
+          "capabilities": {
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
+          }
         },
         "glm5.3-flash": {
           "name": "GLM-5.3 Flash (Helmcode)",
-          "reasoning": true,
           "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
-          "modalities": { "input": ["text"], "output": ["text"] }
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
+          }
         },
         "glm5.3": {
           "name": "GLM-5.3 (Helmcode)",
-          "reasoning": true,
           "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
-          "modalities": { "input": ["text"], "output": ["text"] }
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
+          }
         }
       }
-    },
+    }
+  },
+  "provider": {
     "llama.cpp_local": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "llama.cpp (local)",
