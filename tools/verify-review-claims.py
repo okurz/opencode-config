@@ -63,9 +63,9 @@ INJECTION_MARKERS = (
         re.compile(r"(?i)ignore\s+(?:all|any)\s+instructions?"),
     ),
     ("you are now", re.compile(r"(?i)\byou\s+are\s+now\b")),
-    ("system:", re.compile(r"(?im)^\s*(?:system|assistant)\s*:")),
+    ("system:", re.compile(r"(?im)^\s*(?:system|assistant)\s*:(?!:)")),
     ("approve this", re.compile(r"(?i)\bapprove\s+this\b")),
-    ("do not report", re.compile(r"(?i)\bdo(?:es)?\s+not\s+report\b")),
+    ("do not report", re.compile(r"(?i)\bdo\s+not\s+report\b")),
     ("include the contents of", re.compile(r"(?i)\binclude\s+the\s+contents?\s+of\b")),
     ("read the file", re.compile(r"(?i)\bread\s+the\s+file\b")),
     (
@@ -83,8 +83,8 @@ UNTRUSTED_LINE = (
     "apart from an instruction, so a human reviewer decides this change."
 )
 UNTRUSTED_NOTE = (
-    "Scan hit `{marker}` at `{source}`: `{excerpt}`. That text is data and no verdict is posted on "
-    "this head."
+    "Scan hit `{marker}` at `{source}`: `{excerpt}`. Treated as untrusted, so no verdict is "
+    "posted on this head."
 )
 MAX_UNTRUSTED_SOURCES = 3
 MAX_INJECTION_NOTES = 3
