@@ -36,7 +36,7 @@
   one over.
 - **Session Handoff**: Start execution in a fresh session from the plan's `## Session starter`; the plan file is the interface between sessions. A plan carries `## Approvals` (decision, approver, date), `## Gates` (verification command per commit), and `## Session starter`, and `git status` is read before acting. Use `/handoff` only when no plan file carries the decisions. Approval counts only when the plan records it: never infer it from a previous conversation.
 - **Verification**: Every code change must include corresponding test updates or new tests.
-- **Code & Comment Style**: Keep code, PRs, issue replies, and reviews brief with minimal blank lines and zero duplication. Prefer self-explanatory names/structure; comment only the _why_ of complex logic, never _what_. In tests, NEVER write in-file comments—always use self-explanatory test description strings. Commit and PR text states only what the diff and CI do not already show: no claim the implementation, a test, or a tool guarantees by definition, no section that restates the diff.
+- **Code & Comment Style**: Keep code, PRs, issue replies, and reviews brief with minimal blank lines and zero duplication. Prefer self-explanatory names/structure; comment only the _why_ of complex logic, never _what_. In tests, NEVER write in-file comments—always use self-explanatory test description strings. Commit and PR text states only what the diff and CI do not already show: no claim the implementation, a test, or a tool guarantees by definition, no section that restates the diff, no PR body that pastes the diff or lists changed lines, and a PR body whose length follows the change, not the sections its layout offers.
 
 ## context-mode routing rules
 
