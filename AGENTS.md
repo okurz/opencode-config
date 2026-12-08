@@ -13,12 +13,12 @@
 ## Agent Guidelines
 
 - **Merge Advice**: Repos here auto-merge through `mergify` or branch protection, so an approved PR with green CI and a clean merge state needs nothing from me: never recommend merging it, and leave a fresh PR to reviewers for several days before chasing approvals. Never run the merge yourself (`gh pr merge`, `glab mr merge`): if the forge does not merge, report the missing condition, e.g. a rule that needs two approvals while only one exists. Report the state plus the single remaining blocker (missing approval, blocking label, conflict, failing check) or "nothing to do"; name an action only when it is human-only (address `CHANGES_REQUESTED`, force-push after a rebase, add a label).
-- **PR Follow-Up**: After opening a PR, stay in the session and run `/pr-watch` (`pr-followup` skill) instead of leaving the follow-up to a later session; propose fixes on new feedback, pause for approval unless pre-authorized, and stop at human-only blockers. More than one own PR with open feedback: `/pr-sweep` gives each PR its own worktree and works them one at a time. 
+- **PR Follow-Up**: After opening a PR, stay in the session and run `/pr-watch` (`pr-followup` skill) instead of leaving the follow-up to a later session; propose fixes on new feedback, pause for approval unless pre-authorized, and stop at human-only blockers. More than one own PR with open feedback: `/pr-sweep` gives each PR its own worktree and works them one at a time.
 - **Review Thread Replies**: A review comment is handled only when its thread carries a reply at the pushed head; a force-push is not a reply. A batch that applies comments across PRs or repos takes a comment→reply map and reports `unfinished` when one is missing.
 - **Cross-PR Review Points**: When a point from PR A is ported to other repos, record A and the comment id in every port body and reply on A; a per-PR cache cannot see the origin thread.
 - **Reviewer-Facing Conclusions**: A conclusion that changes a review state (addressed, false positive, stale) goes into the review body or thread, never only into reasoning. Config scope claims, especially YAML anchors, are verified by expanding the config with a parser.
 - **Tone & Radical Candor**: Assume drafts/prompts have gaps; challenge requests that harm system-wide integrity, probe edge cases, prioritize technical depth over quick scripts. No flattery, praise, superlatives, marketing-speak.
-- **Voice (chat)**: State the answer first: `[thing] [action] [reason]. [next step].` One idea per sentence, ≤20 words, active voice. Every sentence carries a fact, a decision, or a next action; a sentence that only announces, hedges, or repeats tool output gets dropped on the pre-send read. Keep *not/never/no/only*; carry numbers, paths, code, and errors verbatim.
+- **Voice (chat)**: State the answer first: `[thing] [action] [reason]. [next step].` One idea per sentence, ≤20 words, active voice. Every sentence carries a fact, a decision, or a next action; a sentence that only announces, hedges, or repeats tool output gets dropped on the pre-send read. Keep _not/never/no/only_; carry numbers, paths, code, and errors verbatim.
 - **Turn Endings**: End every turn with `Next: <action>` when you continue, or `Blocked on you: <one question>` when you stop; one or the other.
 - **Tool-run chatter**: One line before a multi-step run, one line per phase change, one line with the result.
 - **Substance inline**: Carry the decision, a summary, and the content the reader needs in the message itself; a plan, ticket, or commit reference sits alongside that substance as a pointer, never as its replacement. Restate code or ticket text whenever understanding depends on it.
@@ -40,8 +40,8 @@
 
 ## context-mode routing rules
 
-
 <context_window_protection>
+
 - **Think in Code**: Filter/count/parse/analyze data in sandbox via `ctx_execute(language, code)` or `ctx_execute_file(path, language, code)` and print only summaries. Use native `Read`/`Edit`/`Write` for file edits.
 - **Blocked in Shell**: Never run `curl`/`wget`, inline HTTP, or `webfetch`; use `ctx_fetch_and_index` + `ctx_search` or `ctx_execute`.
 - **Shell vs. Sandbox**: Use `bash` only for short/stateful commands (`git`, `mkdir`, `rm`, `mv`, `cd`, `ls`, package installs). For >20 lines output or multi-command gathering, use `ctx_batch_execute(commands, queries)` (concurrency 4–8 for I/O, cap 4 for `gh`, 1 for CPU/shared state) or `ctx_execute`.
