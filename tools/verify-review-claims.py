@@ -320,6 +320,61 @@ def restatement(body, inline):
     return shared
 
 
+DISCUSSION_LINK = re.compile(
+    r"https?://\S+?(?:#discussion_r\d+|#pullrequestreview-\d+|#issuecomment-\d+|#note_\d+)"
+)
+URL = re.compile(r"https?://\S+")
+THREAD_PROSE = re.compile(
+    r"(?i)(?:\b(?:this|these|that|those|the|same|own|its|his|her|their)\s+"
+    r"(?:thread|discussion)s?\b|"
+    r"\b(?:in|from|within)\s+(?:this|that|the|an?|its own|their|his|her|same)\s+comments?\b)"
+)
+ANSWER_PROSE = re.compile(r"(?i)\banswer(?:ed|s)?\b")
+LOGIN = re.compile(r"@[A-Za-z0-9][\w-]*")
+COMMIT = re.compile(r"\b[0-9a-f]{7,40}\b")
+CODE_SPAN = re.compile(r"`[^`\n]*`")
+
+
+def prose_lines(text):
+    """Yield the body's lines outside fenced code, so a quoted diff is no prose claim."""
+    fenced = False
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            fenced = not fenced
+            continue
+        if not fenced:
+            yield CODE_SPAN.sub("", line)
+
+
+def link_errors(text):
+    """Refuse prose that names a thread without its permalink, and an answer without the login and
+    the commit, because neither lets the author find who answered what."""
+    errors = []
+    for line in prose_lines(text):
+        link = DISCUSSION_LINK.search(line)
+        if not link and THREAD_PROSE.search(line):
+            errors.append(
+                f"body names a thread or discussion without a permalink: link its comment "
+                f"html_url or drop the reference: {line.strip()[:100]}"
+            )
+        elif link and ANSWER_PROSE.search(line):
+            prose = URL.sub("", line)
+            missing = [
+                name
+                for name, found in (
+                    ("the answerer's @login", LOGIN.search(prose)),
+                    ("the commit sha", COMMIT.search(prose)),
+                )
+                if not found
+            ]
+            if missing:
+                errors.append(
+                    f"an answer bullet at {link.group(0)[:80]} names no "
+                    f"{' and no '.join(missing)}"
+                )
+    return errors
+
+
 def login(comment):
     return (comment.get("user") or {}).get("login") or ""
 
@@ -329,14 +384,15 @@ def created(comment):
 
 
 def still_open(threads, bot):
-    """Bot root comments whose thread carries no human reply after the bot's last word."""
+    """Bot root comments whose thread carries no human reply after the bot's last word, minus the
+    threads somebody resolved: a resolve is the author's answer to the point."""
     replies = {}
     for c in threads:
         if c.get("in_reply_to_id"):
             replies.setdefault(c["in_reply_to_id"], []).append(c)
     open_roots = []
     for root in threads:
-        if root.get("in_reply_to_id") or login(root) != bot:
+        if root.get("in_reply_to_id") or login(root) != bot or root.get("resolved"):
             continue
         thread = sorted([root] + replies.get(root.get("id"), []), key=created)
         last = max((c for c in thread if login(c) == bot), key=created)
@@ -457,9 +513,32 @@ def compose_one_liner(round_text, open_count, review_date):
     )
 
 
-def compose_body(findings, one_liner, report):
-    """Return the posted body: one line, unanchored findings, collapsed verification."""
-    parts = [part for part in (one_liner, findings.strip()) if part]
+def comment_link(comment, repo, pr):
+    """Return a comment's permalink, built from its id when the payload carries none."""
+    return comment.get("html_url") or (
+        f"https://github.com/{repo}/pull/{pr}#discussion_r{comment.get('id')}"
+    )
+
+
+def open_points_block(threads, bot, repo, pr):
+    """Return the bot's unanswered points as one permalink bullet each, so the author lands in the
+    thread instead of searching for a path or a paraphrase of the discussion."""
+    if not threads:
+        return ""
+    bullets = []
+    for root in still_open(threads, bot):
+        path = root.get("path") or "the diff"
+        line = root.get("line") or root.get("original_line")
+        where = f"`{path}:{line}`" if path != "the diff" and line else f"`{path}`"
+        since = created(root)[:10]
+        note = f"no answer since {since}" if since else "no answer yet"
+        bullets.append(f"- [{where}]({comment_link(root, repo, pr)}) — {note}")
+    return "\n".join(["blocking:", *bullets]) if bullets else ""
+
+
+def compose_body(findings, one_liner, report, open_points=""):
+    """Return the posted body: one line, open points, unanchored findings, collapsed verification."""
+    parts = [part for part in (one_liner, open_points, findings.strip()) if part]
     if not parts:
         return ""
     basis, _, verified, readonly, _ = report_block(report)
@@ -846,6 +925,8 @@ def main():
     one_liner = compose_one_liner(
         round_text, len(open_roots), last_review_date(pull, bot)
     )
+    open_points = open_points_block(threads, bot, args.repo, args.pr) if bot else ""
+    errors.extend(link_errors(f"{text}\n{round_text}"))
     if len(one_liner) > MAX_ONE_LINER:
         errors.append(f"one-liner is {len(one_liner)} chars, limit {MAX_ONE_LINER}")
 
@@ -875,7 +956,7 @@ def main():
     edits, edit_errors = accepted_edits(threads, replies, bot) if bot else ([], [])
     errors.extend(edit_errors)
 
-    body = compose_body(text, one_liner, report)
+    body = compose_body(text, one_liner, report, open_points)
     if injection and args.event == "COMMENT":
         body = "\n\n".join(
             part
@@ -899,6 +980,7 @@ def main():
         ],
         "edits": edits,
         "still_open": sorted(i for i in open_ids if i),
+        "open_points": open_points,
         "human_open": sorted(i for i in human_ids if i),
         "failing_test_files": sorted(actual_files),
         "sources": sources,
