@@ -15,9 +15,8 @@ through symlinks.
 | `agents/` | Sub-agent definitions (`explore`, `precision-fixer`, `pro-architect`) |
 | `prompts/` | Shared prompt fragments referenced from `opencode.jsonc` |
 | `commands/` | Slash commands; mirrored to pi as prompt templates |
-| `commands/review-as-bot.md`, `tools/verify-review-claims.py`, `tests/test_verify_review_claims.py` | Symlinks into [review-assistant](https://github.com/os-autoinst/review-assistant), the review bot that posts as `os-autoinst-review` |
+| `commands/review-as-bot*.md`, `tools/verify-review-claims.py`, `tests/test_verify_review_claims.py`, `review-checklist.md`, `review-elevated-risk.md` | Symlinks into [review-assistant](https://github.com/os-autoinst/review-assistant), the review bot that posts as `os-autoinst-review` |
 | `skills/` | `customize-opencode` only, the rules for this repository; topic skills live in [agent-skills](https://github.com/okurz/agent-skills) |
-| `review-checklist.md` | Checklist used by the pre-push and review commands |
 | `review-protocol.md` | Read-only reviewer protocol used by the review commands |
 | `Modelfile.30b-32k` | Ollama Modelfile for a local 32k-context coder model |
 
