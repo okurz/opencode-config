@@ -29,9 +29,11 @@ are exact so a running install cannot move under itself.
 
 `context-mode` keeps tool output above 16 KB out of the context window: it
 replaces the result with a pointer and archives the text for `ctx_search` under
-`~/.context-mode/projects/`. Its nine `ctx_*` tools add about 8 KB of schema, so
-the four unused built-ins (`generate_image`, `generate_video`, `websearch`,
-`webfetch`) are disabled in `tools` to offset it.
+`~/.context-mode/projects/`. Its `ctx_*` tools add about 8 KB of schema, so the
+three unused built-ins (`generate_image`, `generate_video`, `websearch`) are
+disabled in `tools` to offset it. `webfetch` stays enabled because
+`ctx_index(url=...)` is implemented on top of it; the AGENTS.md rule still steers
+page reads to `ctx_index`/`ctx_search`/`ctx_execute`.
 
 ## Versions and the V1 legacy sandbox
 

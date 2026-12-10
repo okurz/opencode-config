@@ -42,9 +42,9 @@
 
 <context_window_protection>
 
-- **Think in Code**: Filter/count/parse/analyze data in sandbox via `ctx_execute(language, code)` or `ctx_execute_file(path, language, code)` and print only summaries. Use native `Read`/`Edit`/`Write` for file edits.
-- **Blocked in Shell**: Never run `curl`/`wget`, inline HTTP, or `webfetch`; use `ctx_fetch_and_index` + `ctx_search` or `ctx_execute`.
-- **Shell vs. Sandbox**: Use `bash` only for short/stateful commands (`git`, `mkdir`, `rm`, `mv`, `cd`, `ls`, package installs). For >20 lines output or multi-command gathering, use `ctx_batch_execute(commands, queries)` (concurrency 4–8 for I/O, cap 4 for `gh`, 1 for CPU/shared state) or `ctx_execute`.
+- **Think in Code**: Filter/count/parse/analyze data in sandbox via `ctx_execute(language, code)` or `ctx_execute(file=path, language, code)` and print only summaries. Use native `Read`/`Edit`/`Write` for file edits.
+- **Blocked in Shell**: Never run `curl`/`wget`, inline HTTP, or `webfetch`; use `ctx_index` (a URL is fetched and indexed without entering the conversation) + `ctx_search`, or `ctx_execute` for anything that needs filtering first.
+- **Shell vs. Sandbox**: Use `bash` only for short/stateful commands (`git`, `mkdir`, `rm`, `mv`, `cd`, `ls`, package installs). For >20 lines output or multi-command gathering, use `ctx_batch(commands, queries)` (concurrency 4–8 for I/O, cap 4 for `gh`, 1 for CPU/shared state) or `ctx_execute`.
 - **Search**: For feature localization or repository exploration, load `colgrep` skill (`colgrep --agent "<question>"`, `-l`, `-e`); for large raw grep, use `ctx_execute`.
 - **Memory & Commands**: On resume/compact, query `ctx_search(sort: "timeline")` (e.g. `source: "decision"` or `"constraint"`) before asking the user. Use `ctx_index` to store reference docs. Write artifacts to files (return path + 1-line summary). Map `ctx stats|doctor|upgrade|purge` to their MCP tools (`purge` requires `confirm: true`).
   </context_window_protection>

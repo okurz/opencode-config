@@ -4,8 +4,7 @@
   "tools": {
     "generate_image": false,
     "generate_video": false,
-    "websearch": false,
-    "webfetch": false
+    "websearch": false
   },
   "formatter": true,
   "snapshot": false,
