@@ -18,7 +18,7 @@ def test_frontmatter_declares_the_command():
     front, _ = split_command()
     assert front["description"]
     assert front["argument-hint"] == (
-        "<pr|url> [--post] [--dry-run] [--comment] [--no-test-run] [--run-tests] [--handover <dir>]"
+        "<pr|url> [--post] [--dry-run] [--block-live] [--no-test-run] [--run-tests] [--handover <dir>]"
     )
 
 
@@ -103,8 +103,9 @@ def test_command_defers_a_held_head_instead_of_approving_it(kept):
 
 def test_command_leaves_the_approve_call_to_the_host():
     _, body = split_command()
-    assert "The host does, after this review" in body
-    assert "never calls the approve endpoint itself" in body
+    flat = " ".join(body.split())
+    assert "The host does, after this review" in flat
+    assert "never calls the workflow-run approve endpoint itself" in flat
 
 
 @pytest.mark.parametrize(
