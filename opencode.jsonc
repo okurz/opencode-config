@@ -35,6 +35,15 @@
     { "action": "read", "resource": "*/.kube/config", "effect": "deny" },
     { "action": "read", "resource": "*/.config/openqa/client.conf*", "effect": "deny" }
   ],
+  "policies": [
+    { "action": "tool.use", "resource": "read:*.netrc", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.secrets/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.aws/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.kube/config", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.config/gcloud/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.config/openqa/client.conf*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.config/opencode/service.json", "effect": "deny" }
+  ],
   "providers": {
     "helmcode": {
       "name": "Helmcode",
