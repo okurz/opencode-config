@@ -1,6 +1,20 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-gemini-auth@2.0.1", "@mohak34/opencode-notifier@1.1.3", "context-mode@2.2.2"],
+  "plugins": [
+    "opencode-gemini-auth@2.0.1",
+    "@mohak34/opencode-notifier@1.1.3",
+    "context-mode@2.2.2",
+    {
+      "package": "opencode-complexity-orchestrator@0.1.2",
+      "options": {
+        "models": {
+          "low": "helmcode/qwen4-35b-a3b#high",
+          "medium": "helmcode/deepseek-v4-flash",
+          "high": "helmcode/deepseek-v4-flash#high"
+        }
+      }
+    }
+  ],
   "tools": {
     "generate_image": false,
     "generate_video": false,
