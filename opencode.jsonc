@@ -333,6 +333,10 @@
       }
     },
     "google": {
+      // models.dev now packages google as .../google/interactions, whose /interactions endpoint the
+      // gemini-auth plugin cannot rewrite to cloudcode-pa; the OAuth token only has cloud-platform
+      // scope, so generativelanguage answers 403 ACCESS_TOKEN_SCOPE_INSUFFICIENT.
+      "package": "@opencode/ai/providers/google",
       "settings": {
         "projectId": "{file:~/.suse_gemini_cloud_project_id}"
       }
