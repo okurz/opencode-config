@@ -11,6 +11,40 @@ import pytest
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "gemini_delegate.py"
 
 
+def make_repository(path):
+    def git(*args):
+        subprocess.run(
+            ["git", *args], cwd=path, check=True, capture_output=True, text=True
+        )
+
+    git("init", "-q")
+    git(
+        "-c",
+        "user.email=delegate@example.com",
+        "-c",
+        "user.name=delegate",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "--allow-empty",
+        "-qm",
+        "init",
+    )
+    return path
+
+
+def writing_invoke(gd, monkeypatch, writer):
+    roots = []
+
+    def invoke(args, cwd, timeout):
+        roots.append(Path(cwd))
+        writer(Path(cwd))
+        return answer()
+
+    monkeypatch.setattr(gd, "invoke", invoke)
+    return roots
+
+
 @pytest.fixture(scope="module")
 def gd():
     spec = importlib.util.spec_from_file_location("gemini_delegate", TOOL)
@@ -184,3 +218,56 @@ def test_the_cli_reports_failures_on_stderr(gd, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "nope" in json.loads(captured.err)["error"]
+
+
+def test_edits_land_in_a_throwaway_worktree(gd, monkeypatch, tmp_path):
+    repo = make_repository(tmp_path)
+    roots = writing_invoke(
+        gd, monkeypatch, lambda worktree: (worktree / "new.txt").write_text("hi")
+    )
+
+    result = gd.delegate("add new.txt", key="ses_a", cwd=repo, allow_edits=True)
+
+    assert roots[0] != repo
+    assert not (repo / "new.txt").exists()
+    assert gd.git(["status", "--porcelain"], repo).stdout == ""
+    assert result["edits"]["changed_files"] == ["A\tnew.txt"]
+    assert "new.txt" in result["edits"]["diff"]
+    assert Path(result["edits"]["patch"]).exists()
+    assert not roots[0].exists()
+
+
+def test_a_failed_edit_turn_leaves_no_worktree_behind(gd, monkeypatch, tmp_path):
+    repo = make_repository(tmp_path)
+    Recorder(gd, monkeypatch, [completed(returncode=1, stderr="boom")])
+
+    with pytest.raises(gd.DelegateError, match="boom"):
+        gd.delegate("x", key="ses_a", cwd=repo, allow_edits=True)
+
+    assert gd.git(["status", "--porcelain"], repo).stdout == ""
+    assert len(gd.git(["worktree", "list"], repo).stdout.splitlines()) == 1
+
+
+def test_edits_without_a_repository_are_refused(gd, tmp_path):
+    with pytest.raises(gd.DelegateError, match="not a git repository"):
+        gd.delegate("x", key="ses_a", cwd=tmp_path, allow_edits=True)
+
+
+def test_only_edit_turns_leave_read_only_mode(gd, monkeypatch, tmp_path):
+    repo = make_repository(tmp_path)
+    recorder = Recorder(gd, monkeypatch, [answer(), answer()])
+
+    gd.delegate("x", key="ses_a", cwd=repo)
+    gd.delegate("x", key="ses_a", cwd=repo, allow_edits=True)
+
+    modes = [call[call.index("--approval-mode") + 1] for call in recorder.calls]
+    assert modes == ["plan", "auto_edit"]
+
+
+def test_an_edit_turn_without_changes_reports_an_empty_diff(gd, monkeypatch, tmp_path):
+    repo = make_repository(tmp_path)
+    Recorder(gd, monkeypatch, [answer()])
+
+    result = gd.delegate("x", key="ses_a", cwd=repo, allow_edits=True)
+
+    assert result["edits"] == {"changed_files": [], "diff": "", "patch": None}

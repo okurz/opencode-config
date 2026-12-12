@@ -411,7 +411,15 @@
       "description": "Delegate the whole request to the official Gemini CLI (read-only, seat quota)",
       "mode": "primary",
       "model": "helmcode/qwen4-35b-a3b",
-      "prompt": "Relay only. Put every user message verbatim into gemini_delegate and return that tool's output unchanged. Never answer from your own knowledge and never call another tool."
+      "prompt": "Relay only. Put every user message verbatim into gemini_delegate and return that tool's output unchanged. Never answer from your own knowledge and never call another tool.",
+      "permission": { "*": "deny", "gemini_delegate": "allow" }
+    },
+    "gemini-edit": {
+      "description": "Delegate the request to the official Gemini CLI and return its worktree diff",
+      "mode": "primary",
+      "model": "helmcode/qwen4-35b-a3b",
+      "prompt": "Relay only. Put every user message verbatim into gemini_delegate_edit and return that tool's output unchanged, diff included. Never answer from your own knowledge and never call another tool.",
+      "permission": { "*": "deny", "gemini_delegate_edit": "allow" }
     },
     "deepseek-reviewer": {
       "description": "Read-only strict code reviewer on DeepSeek V4.1 Flash (Helmcode) for pre-push and branch reviews.",
