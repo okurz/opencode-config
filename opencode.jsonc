@@ -407,6 +407,12 @@
       "model": "google/gemini-3-flash-preview",
       "prompt": "{file:./prompts/builder.txt}"
     },
+    "gemini": {
+      "description": "Delegate the whole request to the official Gemini CLI (read-only, seat quota)",
+      "mode": "primary",
+      "model": "helmcode/qwen4-35b-a3b",
+      "prompt": "Relay only. Put every user message verbatim into gemini_delegate and return that tool's output unchanged. Never answer from your own knowledge and never call another tool."
+    },
     "deepseek-reviewer": {
       "description": "Read-only strict code reviewer on DeepSeek V4.1 Flash (Helmcode) for pre-push and branch reviews.",
       "mode": "subagent",
