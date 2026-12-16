@@ -9,8 +9,8 @@
       "options": {
         "models": {
           "low": "helmcode/qwen4-35b-a3b#high",
-          "medium": "helmcode/deepseek-v4-flash",
-          "high": "helmcode/deepseek-v4-flash#high"
+          "medium": "helmcode/deepseek-v4.1-flash-1214",
+          "high": "helmcode/deepseek-v4.1-flash-1214#high"
         }
       }
     }
@@ -433,7 +433,7 @@
     "deepseek-reviewer": {
       "description": "Read-only strict code reviewer on DeepSeek V4.1 Flash (Helmcode) for pre-push and branch reviews.",
       "mode": "subagent",
-      "model": "helmcode/deepseek-v4-flash"
+      "model": "helmcode/deepseek-v4.1-flash-1214"
     },
     "hydrogen-reviewer": {
       "description": "Read-only strict code reviewer on Gemini 4 Hydrogen (Google Vertex) for pre-push and branch reviews.",
