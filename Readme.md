@@ -49,8 +49,9 @@ page reads to `ctx_index`/`ctx_search`/`ctx_execute`.
 | `~/.config/opencode-1/opencode/` | V1 config: forked `opencode.jsonc` with the pinned V1 plugin list, every other asset symlinked here |
 | `~/.local/{share,state}/opencode-1/opencode`, `~/.cache/opencode-1/opencode` | V1 data, state and plugin cache |
 
-The V2 wrapper unsets `GEMINI_API_KEY`: `~/.profile` exports a stale key that V2
-would otherwise resolve as the Google credential.
+The V2 wrapper unsets `GEMINI_API_KEY`: `~/.profile` no longer exports it and the key
+file is deleted, and the unset keeps an inherited stale key from becoming the Google
+credential.
 `cli.json` (V2 terminal client) and `service.json` (background service
 registration) are machine-local and untracked.
 
