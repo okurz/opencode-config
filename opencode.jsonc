@@ -64,6 +64,15 @@
             "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
           }
         },
+        "deepseek-v4.1-flash-1214": {
+          "name": "DeepSeek V4.1 Flash (1214)",
+          "limit": { "context": 1000000, "input": 967232, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"] }
+          }
+        },
         "qwen4-35b-a3b": {
           "name": "Qwen 4 (Helmcode)",
           "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
