@@ -9,6 +9,7 @@
 - Never run `git clean` or any command that deletes unversioned files without confirmation.
 - Never run any command using `sudo`.
 - Commit verified changes before declaring work done; never push, open or merge PRs unless requested. Before any `git commit`, `--amend`, rebase, or conflict resolution, load and follow the `git-workflow` skill (do not commit from memory).
+- **Public/Internal Boundary**: Keep internal hostnames, cluster/project/namespace IDs, kubeconfig/token paths, ticket URLs, and deployment state out of public repositories, commits, PRs, and public wikis; put them in private docs or skills. If internal details reach a public branch (including commit messages), rewrite the entire branch history, verify every commit is clean, and force-push after approval.
 
 ## Agent Guidelines
 
