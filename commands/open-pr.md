@@ -1,8 +1,8 @@
 ---
-description: Push the current ticket branch, open a PR, and link it in the progress ticket
+description: Push the current branch, open a PR, and link it in its progress ticket when there is one
 ---
 
-Open a PR for the current ticket branch: $ARGUMENTS
+Open a PR for the current branch: $ARGUMENTS
 
 Parse optional `remote=<name>` (default `okurz`), `base=<branch>` (default the branch `origin/HEAD` points to), `bot-review=<yes|no>` and pass `model=`/`reviewer=` through to the pre-push review.
 
@@ -10,5 +10,5 @@ Parse optional `remote=<name>` (default `okurz`), `base=<branch>` (default the b
 2. **Pre-push review**: Run `/pre-push-review` over the range, passing `model=`/`reviewer=` through, and resolve every `blocker`/`should-fix` finding in code, docs and commit messages before pushing. Re-run it after the fixes and report its verdict.
 3. **Push**: Push the branch to `remote` and confirm the fork tip matches local `HEAD`.
 4. **PR**: Load the `pr` skill for the body shape, but follow the repo's own PR layout (`AGENTS.md`, PR template, project skill). Never paste the diff or a changed-lines list into the body: it carries the motivation and the verification, and a small change gets a short body however many sections the layout offers. Create the PR against `base` with `gh pr create` (`--draft` for a stack) and report the URL. Request the review bot on a draft: `gh api -X POST repos/<owner>/<repo>/pulls/<number>/requested_reviewers -f 'reviewers[]=os-autoinst-review'`. A draft is the only case that needs it, because the batch ignores drafts unless asked, and `/open-pr` uses `--draft` only for a stack whose code is ready. Default: request for a draft and skip for a normal PR, which the batch reviews on its own. `bot-review=no` skips it for a stack that will be folded into its base, `bot-review=yes` forces it on a normal PR. A failed request (no write access, or a repository outside the bot's scope) does not fail the PR: report the exact command for a maintainer instead. On a GitLab remote create the MR with `glab mr create` and the write token from `~/.secrets/gitlab_<host_slug>_api_key`, or with the push options from the `gitlab-review` skill when no write token is available; the body shape is the same.
-5. **Ticket**: Load the `redmine` skill. Append only the PR URL as a note to the progress ticket and set it to Feedback (or the project's review status). Show the exact note and status first unless the user already requested both.
+5. **Ticket**: Only when the branch, the arguments or the user names a Progress ticket, load the `redmine` skill and, after showing the exact note and status, append only the PR URL as a note and set it to Feedback (or the project's review status). The workflow neither needs nor invents a ticket: a branch without one is normal, and a missing ticket is never a blocker.
 6. **Follow up**: Continue in the same session with `/pr-watch <number>` unless the user asked to stop at creation (`skill: pr-followup`).
