@@ -15,6 +15,7 @@ through symlinks.
 | `agents/` | Sub-agent definitions (`explore`, `precision-fixer`, `pro-architect`) |
 | `prompts/` | Shared prompt fragments referenced from `opencode.jsonc` |
 | `commands/` | Slash commands; mirrored to pi as prompt templates |
+| `scripts/` | Deterministic audit helpers invoked by commands (`audit-pr-status.sh`, `audit-tasks.py`) |
 | `commands/review-as-bot*.md`, `tools/verify-review-claims.py`, `tests/test_verify_review_claims.py`, `review-checklist.md`, `review-elevated-risk.md` | Symlinks into [review-assistant](https://github.com/os-autoinst/review-assistant), the review bot that posts as `os-autoinst-review` |
 | `skills/` | `customize-opencode` only, the rules for this repository; topic skills live in [agent-skills](https://github.com/okurz/agent-skills) |
 | `review-protocol.md` | Read-only reviewer protocol used by the review commands |

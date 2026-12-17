@@ -9,7 +9,7 @@ opencode-notifier-state.json
 cli.json
 service.json
 *.bak
-scripts/
+scripts/verbosity-baseline.py
 
 commands/plan-thorough-gemini-pro.md
 commands/review_branch_gemini_pro.md
