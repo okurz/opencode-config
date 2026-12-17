@@ -28,9 +28,11 @@ This tree runs OpenCode V2 and loads `opencode-gemini-auth@2.0.1`,
 at startup, so a fresh machine needs network access on first run, and the pins
 are exact so a running install cannot move under itself.
 
-`context-mode` keeps tool output above 16 KB out of the context window: it
-replaces the result with a pointer and archives the text for `ctx_search` under
-`~/.context-mode/projects/`. Its `ctx_*` tools add about 8 KB of schema, so the
+`context-mode` keeps large tool output out of the context window: when a result
+exceeds `CTX_REPLACE_TRIGGER_BYTES` it replaces the result with a pointer and
+archives the text for `ctx_search` under `~/.context-mode/projects/`. The
+plugin default is 4096 B; the `~/bin/opencode` wrapper sets 16384 B because the
+4 KB default truncated 6–9 KB delegated answers. Its `ctx_*` tools add about 8 KB of schema, so the
 three unused built-ins (`generate_image`, `generate_video`, `websearch`) are
 disabled in `tools` to offset it. `webfetch` stays enabled because
 `ctx_index(url=...)` is implemented on top of it; the AGENTS.md rule still steers
