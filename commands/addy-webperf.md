@@ -1,5 +1,5 @@
 ---
-description: Run a web performance audit via the web-performance-auditor persona
+description: Run a web performance audit via a web-performance-auditor persona subagent
 disable-model-invocation: true
 ---
 
@@ -8,18 +8,18 @@ disable-model-invocation: true
 ## Determine the mode
 
 **Deep mode** — activate when any of these is available:
-- A Lighthouse JSON report file (e.g. `npx lighthouse <url> --output json --output-path ./report.json`, or `npx -p chrome-devtools-mcp chrome-devtools lighthouse_audit --output-format=json` from the Chrome DevTools MCP CLI)
+- A Lighthouse JSON report file (e.g. `npx lighthouse <url> --output json --output-path ./report.json`)
 - A PageSpeed Insights JSON response (includes Lighthouse + CrUX)
 - A CrUX API response (requires `CRUX_API_KEY` or `GOOGLE_API_KEY`)
 - A DevTools performance trace
-- A live URL plus the `chrome-devtools` MCP server configured in the harness (the agent can capture metrics directly via `lighthouse_audit` and `performance_*` tools)
-- The Chrome DevTools MCP CLI invoked locally (via `npx -p chrome-devtools-mcp chrome-devtools <tool>` or after `npm i -g chrome-devtools-mcp`) — the user runs commands like `chrome-devtools lighthouse_audit --output-format=json` and passes the JSON output to the agent
+- A live URL plus a configured browser MCP server (use its tools if present; this command does not assume one is installed)
+- A locally installed `lighthouse` or `chrome-devtools` CLI that can capture the metrics
 
-**Quick mode** — default when none of the above are available. The agent scans source code for structural anti-patterns and labels every finding as `potential impact`.
+**Quick mode** — default when none of the above are available. Scan source code for structural anti-patterns and label every finding as `potential impact`.
 
 ## Run the audit
 
-Spawn the `web-performance-auditor` subagent. Pass it explicitly:
+Spawn a `general` subagent with the `subagent` tool (`Task` in older opencode builds) using the `web-performance-auditor` persona. Pass it explicitly:
 
 - The files, components, or diff under review
 - Any artifact paths (Lighthouse JSON, PSI JSON, CrUX response, trace) or pasted JSON content
