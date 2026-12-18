@@ -384,6 +384,14 @@
     }
   },
   "mcp": {
+    "slack": {
+      "type": "remote",
+      "url": "http://127.0.0.1:13080/mcp",
+      "oauth": false,
+      "headers": {
+        "Authorization": "Bearer {file:~/.secrets/slack_mcp_api_key}"
+      }
+    },
     //"evcc": {
       //"type": "remote",
       //"url": "{file:~/.secrets/evcc_url}"
