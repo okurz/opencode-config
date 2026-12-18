@@ -8,6 +8,7 @@
 - `AGENTS.md`: Do not version control (unless already under version control).
 - Never run `git clean` or any command that deletes unversioned files without confirmation.
 - Never run any command using `sudo`.
+- Never trigger interactive credential prompts: run `git`, `ssh`, `gh`, `glab`, `osc` and other credentialed commands non-interactively, including in sub-agents and background jobs (`GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false SSH_ASKPASS=/bin/false`, `ssh -o BatchMode=yes`); missing credentials must fail fast instead of opening a password dialog.
 - Commit verified changes before declaring work done; never push, open or merge PRs unless requested. Before any `git commit`, `--amend`, rebase, or conflict resolution, load and follow the `git-workflow` skill (do not commit from memory).
 - **Public/Internal Boundary**: Keep internal hostnames, cluster/project/namespace IDs, kubeconfig/token paths, ticket URLs, and deployment state out of public repositories, commits, PRs, and public wikis; put them in private docs or skills. If internal details reach a public branch (including commit messages), rewrite the entire branch history, verify every commit is clean, and force-push after approval.
 
