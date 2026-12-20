@@ -394,18 +394,18 @@
         "Authorization": "Bearer {file:~/.secrets/slack_mcp_api_key}"
       }
     },
-    //"evcc": {
-      //"type": "remote",
-      //"url": "{file:~/.secrets/evcc_url}"
-    //},
-    //"homeassistant": {
-      //"type": "remote",
-      //"url": "{file:~/.secrets/homeassistant_url}",
-      //"oauth": false,
-      //"headers": {
-          //"Authorization": "Bearer {file:~/.secrets/homeassistant_token}"
-      //}
-    //}
+    "evcc": {
+      "type": "remote",
+      "url": "{file:~/.secrets/evcc_url}"
+    },
+    "homeassistant": {
+      "type": "remote",
+      "url": "{file:~/.secrets/homeassistant_url}",
+      "oauth": false,
+      "headers": {
+        "Authorization": "Bearer {file:~/.secrets/homeassistant_token}"
+      }
+    }
   },
   "agent": {
     "haiku-builder": {
