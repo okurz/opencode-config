@@ -343,6 +343,70 @@
         }
       }
     },
+    "suse_ai_gateway": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "name": "SUSE AI Gateway",
+      "settings": {
+        "baseURL": "{file:~/.secrets/suse_ai_gateway_url}",
+        "apiKey": "{file:~/.secrets/suse_ai_gateway_individual_image_document_global_public_key}",
+        "timeout": 12000000,
+        "chunkTimeout": 12000000
+      },
+      "models": {
+        "tnp-eu-internal/deepseek-flash:4.1-1214": {
+          "name": "DeepSeek V4.1 Flash (1214, SUSE AI Gateway)",
+          "limit": { "context": 1000000, "input": 967232, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          }
+        },
+        "tnp-eu-internal/deepseek-flash:4": {
+          "name": "DeepSeek Flash 4 (SUSE AI Gateway)",
+          "limit": { "context": 1000000, "input": 967232, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          }
+        },
+        "tnp-eu-internal/qwen:4-35b-a3b": {
+          "name": "Qwen 4 35B-A3B (SUSE AI Gateway)",
+          "limit": { "context": 1048576, "input": 1015808, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          }
+        },
+        "tnp-eu-internal/gemma:4": {
+          "name": "Gemma 4 (SUSE AI Gateway)",
+          "limit": { "context": 131072, "input": 98304, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          }
+        },
+        "any-suse-confidential/qwen:3.8-27b": {
+          "name": "Qwen 3.8 27B (SUSE AI Gateway)",
+          "limit": { "context": 131072, "input": 98304, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        },
+        "any-suse-confidential/default:latest": {
+          "name": "Default (SUSE AI Gateway)",
+          "limit": { "context": 131072, "input": 98304, "output": 32768 },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        }
+      }
+    },
     "google": {
       // models.dev now packages google as .../google/interactions, whose /interactions endpoint the
       // gemini-auth plugin cannot rewrite to cloudcode-pa; the OAuth token only has cloud-platform
