@@ -426,6 +426,8 @@
         }
       },
       "models": {
+        "claude-sonnet-5-6@default": {},
+        "claude-opus-5-6@default": {},
         "gemini-3.5-flash": {},
         "gemini-3.6-flash": {},
         "gemini-3.7-flash": {},
@@ -445,7 +447,27 @@
         "eu.anthropic.claude-sonnet-5-5": { "name": "Claude Sonnet 5.5 (EU)" },
         "global.anthropic.claude-sonnet-5-5": { "name": "Claude Sonnet 5.5 (Global)" },
         "eu.anthropic.claude-opus-5-5": { "name": "Claude Opus 5.5 (EU)" },
-        "global.anthropic.claude-opus-5-5": { "name": "Claude Opus 5.5 (Global)" }
+        "global.anthropic.claude-opus-5-5": { "name": "Claude Opus 5.5 (Global)" },
+        "global.anthropic.claude-sonnet-5-6": {
+          "name": "Claude Sonnet 5.6 (Global)",
+          "limit": { "context": 1000000, "input": 872000, "output": 128000 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high", "xhigh", "max"] }
+          }
+        },
+        "global.anthropic.claude-opus-5-6": {
+          "name": "Claude Opus 5.6 (Global)",
+          "limit": { "context": 1000000, "input": 872000, "output": 128000 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high", "xhigh", "max"] }
+          }
+        }
       }
     }
   },
